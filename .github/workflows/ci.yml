@@ -19,7 +19,8 @@ jobs:
       - run: npm test
 
   deploy:
-    if: github.event_name == 'push'
+    # GitHub Pages is free for public repos only; this job runs once the repo is public.
+    if: github.event_name == 'push' && !github.event.repository.private
     needs: test
     runs-on: ubuntu-latest
     permissions:

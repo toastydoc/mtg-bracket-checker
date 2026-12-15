@@ -74,7 +74,7 @@ Edit the `GC` list (Game Changers and their categories), `BR` (bracket text) and
 
 ## Deploying to GitHub Pages
 
-In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. Every push to `main` runs the tests and then publishes the site.
+GitHub Pages is free for public repositories. While the repository is private, CI only runs the tests. To publish the site, make the repository public, then in **Settings → Pages** set **Source** to **GitHub Actions**. After that, every push to `main` runs the tests and publishes the site.
 
 ## Limits
 
