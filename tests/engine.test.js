@@ -1,0 +1,97 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../js/engine.js');
+const D = require('../js/data.js');
+
+const opts = { runs: 500, random: E.rng(42) };
+const deck = (lines, commander = "Atraxa, Praetors' Voice") => E.analyze(lines.join('\n'), { commander, ...opts });
+
+test('Game Changers list has 59 cards with valid categories', () => {
+  const names = Object.keys(D.GC);
+  assert.equal(names.length, 59);
+  for (const n of names) assert.match(D.GC[n], /^[DTRFC]+$/, n);
+  for (const added of ['Griselbrand', 'Sylvan Primordial', 'Entomb', 'Mana Drain', 'Mox Opal']) assert.ok(names.includes(added), added);
+  for (const removed of ['Biorhythm', 'Coalition Victory', 'Consecrated Sphinx', 'Panoptic Mirror']) assert.ok(!names.includes(removed), removed);
+});
+
+test('parse handles Moxfield set codes, foil tags, x counts and sections', () => {
+  const p = E.parse('Commander\n1 Atraxa, Praetors\' Voice (ONE) 1\n\nDeck\n1 Sol Ring (CMM) 410 *F*\n2x Island\n\nSideboard\n1 Mana Drain');
+  assert.deepEqual(p.cmds, [{ q: 1, name: "Atraxa, Praetors' Voice" }]);
+  assert.deepEqual(p.cards, [{ q: 1, name: 'Sol Ring' }, { q: 2, name: 'Island' }]);
+});
+
+test('parse reads Archidekt commander tags and ManaBox CSV', () => {
+  assert.equal(E.parse('1x Kinnan, Bonder Prodigy (IKO) 192 [Commander{top}]').cmds[0].name, 'Kinnan, Bonder Prodigy');
+  const csv = E.parse('Name,Set code,Quantity\n"Thassa\'s Oracle",THB,1\nForest,M21,9');
+  assert.deepEqual(csv.cards, [{ q: 1, name: "Thassa's Oracle" }, { q: 9, name: 'Forest' }]);
+});
+
+test('names match despite curly quotes, accents and double faces', () => {
+  assert.equal(E.norm('Lim-Dûl’s Vault'), "lim-dul's vault");
+  assert.equal(E.norm('Boom // Bust'), 'boom');
+});
+
+test('no Game Changers and nothing else lands in Bracket 2', () => {
+  assert.equal(deck(['1 Sol Ring', '1 Llanowar Elves', '1 Counterspell']).bracket, 2);
+});
+
+test('theme-first tick gives Bracket 1 for a slow deck', () => {
+  const r = E.analyze('1 Grizzly Bears\n1 Forest', { commander: 'Gaddock Teeg', themeFirst: true, ...opts });
+  assert.equal(r.bracket, 1);
+});
+
+test('up to 3 non-fast-mana Game Changers is Bracket 3', () => {
+  assert.equal(deck(['1 Rhystic Study', '1 Smothering Tithe', '1 Cyclonic Rift']).bracket, 3);
+});
+
+test('any Permanent Fast Mana Game Changer is Bracket 4', () => {
+  const r = deck(['1 Ancient Tomb', '1 Rhystic Study']);
+  assert.equal(r.bracket, 4);
+});
+
+test('4 to 6 Game Changers is Bracket 4, 7 is Bracket 5', () => {
+  const six = ['Rhystic Study', 'Smothering Tithe', 'Cyclonic Rift', 'Demonic Tutor', 'Force of Will', 'Necropotence'].map(n => '1 ' + n);
+  assert.equal(deck(six).bracket, 4);
+  assert.equal(deck([...six, '1 Mystical Tutor']).bracket, 5);
+});
+
+test('more than 3 fast mana Game Changers is Bracket 5', () => {
+  assert.equal(deck(['1 Ancient Tomb', '1 Mox Diamond', '1 Chrome Mox', '1 Mana Vault']).bracket, 5);
+});
+
+test('a two-card combo is Bracket 4 and gets odds', () => {
+  const r = deck(['1 Heliod, Sun-Crowned', '1 Walking Ballista']);
+  assert.equal(r.combos.length, 1);
+  assert.equal(r.bracket, 4);
+  assert.equal(r.odds.length, 5);
+  assert.ok(r.odds.every((o, i, a) => i == 0 || o.p >= a[i - 1].p), 'odds rise by turn');
+});
+
+test('a combo piece as commander counts as always in hand', () => {
+  const r = E.analyze('1 Walking Ballista', { commander: 'Heliod, Sun-Crowned', ...opts });
+  assert.equal(r.combos.length, 1);
+  assert.ok(r.odds[4].p > 0.05);
+});
+
+test('one extra turn is fine, two push to Bracket 4', () => {
+  assert.equal(deck(['1 Time Warp']).bracket, 2);
+  assert.equal(deck(['1 Time Warp', '1 Temporal Manipulation']).bracket, 4);
+});
+
+test('mass land denial is Bracket 5', () => {
+  assert.equal(deck(['1 Armageddon']).bracket, 5);
+});
+
+test('Sol Ring is not a Game Changer', () => {
+  assert.equal(deck(['1 Sol Ring']).gcs.length, 0);
+});
+
+test('EDHREC slug sorts partners and drops punctuation', () => {
+  assert.equal(E.edhrecSlug(["Atraxa, Praetors' Voice"]), 'atraxa-praetors-voice');
+  assert.equal(E.edhrecSlug(['Tymna the Weaver', 'Kraum, Ludevic\'s Opus']), 'kraum-ludevics-opus-tymna-the-weaver');
+});
+
+test('export puts the commander first', () => {
+  const r = deck(['2 Island']);
+  assert.equal(E.exportList(r), "1 Atraxa, Praetors' Voice\n2 Island");
+});

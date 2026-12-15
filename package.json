@@ -1,0 +1,11 @@
+{
+  "name": "mtg-bracket-checker",
+  "version": "1.0.0",
+  "description": "Check a Commander (EDH) decklist against the Commander Brackets (December 2026 update).",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve ."
+  },
+  "license": "MIT"
+}

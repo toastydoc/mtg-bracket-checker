@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTG Bracket Checker</title>
+<meta name="description" content="Check a Commander (EDH) decklist against the December 2026 Commander Brackets: Game Changers, two-card combos, extra turns, mass land denial, tutors and fast mana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><div class="in">
+<h1>MTG Bracket Checker</h1>
+<p>Paste a Commander decklist. The checker rates the deck against the Commander Brackets as updated on December 14, 2026.</p>
+<div class="pips"><i style="background:#f4ecc8"></i><i style="background:#3a78d6"></i><i style="background:#2b2433;border:1px solid #887"></i><i style="background:#d2304a"></i><i style="background:#2f9e7a"></i></div>
+</div></header>
+
+<main>
+<section class="top">
+<div class="card">
+<label for="cmd">Commander (and partner, separated by +)</label>
+<input id="cmd" type="text" placeholder="e.g. Atraxa, Praetors' Voice" autocomplete="off">
+<label for="deck">Decklist</label>
+<textarea id="deck" spellcheck="false" placeholder="1 Sol Ring&#10;1 Rhystic Study&#10;..."></textarea>
+<p class="note" id="sampleNote">Loaded with a short sample list. It reads Moxfield, Archidekt, EDHREC and ManaBox text exports, and ManaBox CSV.</p>
+<div class="row">
+<button id="go" class="go">Check bracket</button>
+<button id="clear">Clear</button>
+<label class="note" style="margin:0;font-weight:500"><input type="checkbox" id="theme1"> Theme-first deck (Bracket 1 intent)</label>
+</div>
+</div>
+
+<div class="card verdict" aria-live="polite">
+<div class="big"><div class="num" id="bNum">–</div><div><h2 id="bName">Paste a list to begin</h2><div class="note" id="bSub"></div></div></div>
+<div class="ladder" id="ladder"></div>
+<ul class="reasons" id="reasons"></ul>
+<div id="countWarn"></div>
+</div>
+</section>
+
+<section class="grid">
+<div class="card"><h3>Game Changers <small id="gcN"></small></h3><ul class="cl" id="gc"></ul></div>
+<div class="card"><h3>Two-card combos <small id="coN"></small></h3><ul class="cl" id="combos"></ul><p class="note">Checked against a built-in list of well-known combos. Use the Commander Spellbook link below for a complete check.</p></div>
+<div class="card"><h3>Speed estimate</h3>
+<div class="speed" id="speed"></div>
+<p id="speedTxt"></p>
+<div class="meter" id="odds"></div>
+<p class="note">The bar shows roughly how many turns of setup each bracket expects before someone loses (9, 8, 7, 5; Bracket 5 has none). The odds are from 5,000 shuffled draws: the chance that a known combo is in hand by that turn, with any tutor counting as a missing piece. Mana is not counted.</p>
+</div>
+<div class="card"><h3>Other bracket signals</h3><ul class="cl" id="other"></ul></div>
+</section>
+
+<section class="card">
+<h3>Deck links</h3>
+<div class="links" id="links"></div>
+<p class="note">ManaBox has no web link that opens a deck. Copy the list, then in ManaBox open Decks, create a deck and choose Import to paste it.</p>
+</section>
+
+<details class="card"><summary>The bracket rules this checker uses</summary>
+<div id="rules"></div>
+<p class="note">From the Commander Brackets beta update of December 14, 2026. All limits apply unless the table agrees otherwise. Sol Ring is not a Game Changer.</p>
+<p><a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026">Read the announcement</a> · <a href="https://magic.wizards.com/en/formats/commander#brackets">Commander format page</a></p>
+</details>
+
+<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

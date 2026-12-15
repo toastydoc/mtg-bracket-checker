@@ -1,0 +1,180 @@
+/*
+ * Deck parsing and bracket analysis. No DOM access, so it runs in the
+ * browser and under Node (see tests/).
+ */
+(function (root) {
+const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.BracketData;
+
+/** Normalize a card name for matching: no accents, straight quotes, front face only, lower case. */
+function norm(n) {
+  return String(n).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[’`‘]/g, "'").split(/\s*\/{1,2}\s*/)[0]
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function mapOf(list) { const m = new Map(); list.forEach(n => m.set(norm(n), n)); return m; }
+const gcMap = mapOf(Object.keys(D.GC)), exMap = mapOf(D.EXTRA), mldMap = mapOf(D.MLD),
+  tutMap = mapOf(D.TUTORS), fastMap = mapOf(D.FAST), rampMap = mapOf(D.RAMP), banSet = new Set(D.BANNED.map(norm));
+
+function parseCSV(t) {
+  const rows = []; let r = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c == '"' && t[i + 1] == '"') { f += '"'; i++; } else if (c == '"') q = false; else f += c; }
+    else if (c == '"') q = true; else if (c == ',') { r.push(f); f = ''; }
+    else if (c == '\n') { r.push(f); rows.push(r); r = []; f = ''; } else if (c != '\r') f += c;
+  }
+  if (f || r.length) { r.push(f); rows.push(r); }
+  return rows;
+}
+
+/**
+ * Parse a decklist. Accepts "1 Name", "1x Name", Moxfield/Archidekt set codes and
+ * tags, section headers (Commander, Deck, Sideboard...) and ManaBox CSV.
+ * Returns { cards: [{q, name}], cmds: [{q, name}] }.
+ */
+function parse(text) {
+  const out = [], cmds = []; text = String(text).replace(/\r/g, '');
+  const first = text.split('\n')[0] || '';
+  if (/(^|,)"?name"?(,|$)/i.test(first) && first.includes(',')) {
+    const rows = parseCSV(text), h = rows[0].map(x => x.trim().toLowerCase());
+    const ni = h.indexOf('name'), qi = h.findIndex(x => x == 'quantity' || x == 'qty' || x == 'count');
+    rows.slice(1).forEach(r => { if (r[ni] && r[ni].trim()) out.push({ q: +(r[qi]) || 1, name: r[ni].trim() }); });
+    return { cards: out, cmds };
+  }
+  let sec = 'main';
+  for (let line of text.split('\n')) {
+    line = line.trim(); if (!line) continue;
+    if (/^(\/\/|#)/.test(line)) {
+      const h = line.replace(/^[\/#\s]+/, '').toLowerCase();
+      sec = /commander/.test(h) ? 'cmd' : /side|maybe|consider|token/.test(h) ? 'skip' : 'main';
+      continue;
+    }
+    const hm = line.match(/^(commanders?|deck|mainboard|main|sideboard|maybeboard|considering|tokens|companion|about|name .*)\s*:?\s*(\(\d+\))?$/i);
+    if (hm) {
+      const h = hm[1].toLowerCase();
+      sec = /^commander/.test(h) ? 'cmd' : /side|maybe|consider|token|about|name/.test(h) ? 'skip' : 'main';
+      continue;
+    }
+    if (sec == 'skip') continue;
+    let isCmd = sec == 'cmd';
+    if (/\*cmdr\*|\[commander|\{commander\}|#commander/i.test(line)) isCmd = true;
+    const m = line.match(/^(\d+)\s*x?\s+(.+)$/i); let q = 1, name = line;
+    if (m) { q = +m[1]; name = m[2]; }
+    name = name.replace(/\s+\*[A-Z]+\*.*$/i, '').replace(/\s+\^.*$/, '').replace(/\s+\[.*$/, '').replace(/\s+#.*$/, '')
+      .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[\w-]+)?.*$/, '').replace(/\s+<.*>$/, '').trim();
+    if (!name) continue;
+    (isCmd ? cmds : out).push({ q, name });
+  }
+  return { cards: out, cmds };
+}
+
+/** Small seeded RNG (mulberry32) so tests are repeatable. */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Chance that a known combo is in hand by each turn (7-card hand plus one draw a
+ * turn), counting each tutor as one missing piece. Mana is not modeled.
+ */
+function simulate(all, combos, tutors, commanders, { runs = 5000, random = Math.random } = {}) {
+  if (!combos.length) return null;
+  const cm = new Set(commanders.map(norm));
+  const lib = [];
+  all.forEach(c => { if (!cm.has(norm(c.name))) for (let i = 0; i < Math.min(c.q, 30); i++) lib.push(norm(c.name)); });
+  while (lib.length < 99) lib.push('');
+  const tut = new Set(tutors.map(norm));
+  const pieces = combos.map(c => [norm(c[0]), norm(c[1])]);
+  const turns = [3, 4, 5, 6, 8], hit = turns.map(() => 0);
+  const maxDraw = 7 + turns[turns.length - 1] - 1;
+  for (let s = 0; s < runs; s++) {
+    for (let i = 0; i < maxDraw; i++) { const j = i + Math.floor(random() * (lib.length - i)); [lib[i], lib[j]] = [lib[j], lib[i]]; }
+    turns.forEach((t, ti) => {
+      const hand = new Set(lib.slice(0, 7 + t - 1));
+      let tuts = 0; hand.forEach(c => { if (tut.has(c)) tuts++; });
+      const ok = pieces.some(([a, b]) => {
+        const ha = hand.has(a) || cm.has(a), hb = hand.has(b) || cm.has(b);
+        const miss = (ha ? 0 : 1) + (hb ? 0 : 1);
+        const used = (tut.has(a) && ha ? 1 : 0) + (tut.has(b) && hb ? 1 : 0);
+        return miss <= Math.max(0, tuts - used);
+      });
+      if (ok) hit[ti]++;
+    });
+  }
+  return turns.map((t, i) => ({ t, p: hit[i] / runs }));
+}
+
+/**
+ * Rate a deck.
+ * @param {string} text decklist
+ * @param {{commander?: string, themeFirst?: boolean, runs?: number, random?: () => number}} opts
+ */
+function analyze(text, opts = {}) {
+  const p = parse(text);
+  const cmdField = String(opts.commander || '').split('+').map(s => s.trim()).filter(Boolean);
+  const commanders = [...new Set([...p.cmds.map(c => c.name), ...cmdField])];
+  const all = [...p.cards, ...commanders.filter(c => !p.cards.some(x => norm(x.name) == norm(c))).map(name => ({ q: 1, name }))];
+  const set = new Map();
+  all.forEach(c => { const k = norm(c.name); set.set(k, { name: c.name, q: (set.get(k)?.q || 0) + c.q }); });
+  const has = n => set.has(norm(n));
+  const pick = m => [...set.keys()].filter(k => m.has(k)).map(k => m.get(k));
+
+  const gcs = pick(gcMap).map(n => ({ n, cat: D.GC[n] }));
+  const fastGC = gcs.filter(g => g.cat.includes('F'));
+  const combos = D.COMBOS.filter(c => has(c[0]) && has(c[1]));
+  const extra = pick(exMap), mld = pick(mldMap);
+  const tutors = [...gcs.filter(g => g.cat.includes('T')).map(g => g.n), ...pick(tutMap)];
+  const fast = pick(fastMap);
+  const ramp = [...new Set([...pick(rampMap), ...[...set.keys()].filter(k => D.RAMPRE.test(k) && !rampMap.has(k)).map(k => set.get(k).name)])].filter(n => !fast.includes(n));
+  const banned = [...set.keys()].filter(k => banSet.has(k)).map(k => set.get(k).name);
+  const total = all.reduce((s, c) => s + c.q, 0);
+
+  const reasons = []; let floor = 1;
+  const need = (b, t) => { reasons.push({ b, t }); floor = Math.max(floor, b); };
+  const s = n => n > 1 ? 's' : '';
+  if (gcs.length == 0) reasons.push({ b: 2, t: 'No Game Changers: fits Brackets 1 and 2.' });
+  else if (gcs.length <= 3 && !fastGC.length) need(3, `${gcs.length} Game Changer${s(gcs.length)}, none of them fast mana: Bracket 3 or higher.`);
+  if (fastGC.length && fastGC.length <= 3 && gcs.length <= 6) need(4, `${fastGC.length} Permanent Fast Mana Game Changer${s(fastGC.length)} (${fastGC.map(g => g.n).join(', ')}): Bracket 4 or higher.`);
+  if (gcs.length > 3 && gcs.length <= 6 && fastGC.length <= 3) need(4, `${gcs.length} Game Changers is more than Bracket 3's limit of 3.`);
+  if (gcs.length > 6) need(5, `${gcs.length} Game Changers is more than Bracket 4's limit of 6.`);
+  if (fastGC.length > 3) need(5, `${fastGC.length} Permanent Fast Mana Game Changers is more than Bracket 4's limit of 3.`);
+  if (combos.length) need(4, `${combos.length} two-card combo${s(combos.length)} (${combos.map(c => c[0] + ' + ' + c[1]).join('; ')}): not allowed below Bracket 4.`);
+  if (extra.length > 1) need(4, `${extra.length} extra-turn cards (${extra.join(', ')}): Brackets 1–3 allow one extra turn at most.`);
+  else if (extra.length == 1) reasons.push({ b: 1, t: `One extra-turn card (${extra[0]}) is fine at any bracket, unless the deck recurs it.` });
+  if (mld.length) need(5, `Mass land denial (${mld.join(', ')}): only Bracket 5 allows it.`);
+
+  // Rough speed heuristic: fast mana, ramp, resource Game Changers, combos backed by tutors.
+  const nT = tutors.length, nF = fast.length, nR = ramp.length;
+  let turn = 10 - 0.45 * nF - 0.18 * nR - 0.08 * gcs.filter(g => g.cat.includes('R')).length;
+  if (combos.length) turn -= Math.min(3, 1.2 + 0.22 * nT);
+  const winTurn = Math.round(Math.max(3, Math.min(10, turn)));
+
+  const odds = simulate(all, combos, tutors, commanders, { runs: opts.runs, random: opts.random });
+  if (floor < 5 && winTurn <= 4 && (combos.length || nT >= 8)) need(5, `Plays like Unlimited: a likely win around turn ${winTurn} with ${nT} tutors and ${nF} fast mana pieces.`);
+  else if (floor == 3 && winTurn <= 5) reasons.push({ b: 4, t: `Fast for Bracket 3: it can threaten a win around turn ${winTurn}. Expect to be treated as High-Power.` });
+
+  let bracket = floor;
+  if (floor == 1) bracket = opts.themeFirst && nT <= 1 && nF <= 1 ? 1 : 2;
+  if (bracket == 2 && !opts.themeFirst && (nT >= 6 || winTurn <= 6)) reasons.push({ b: 3, t: `No Game Changers, but ${nT} tutors and fast mana make it play above Battlecruiser. Mention it before the game.` });
+  if (floor == 1 && opts.themeFirst && bracket == 2) reasons.push({ b: 2, t: 'Theme-first was ticked, but the tutors and fast mana fit Battlecruiser better.' });
+
+  return { bracket, reasons, gcs, combos, extra, mld, tutors, fast, ramp, banned, total, winTurn, odds, commanders, all };
+}
+
+/** EDHREC uses sorted, hyphenated names for partner pairs. */
+function edhrecSlug(commanders) {
+  return commanders.map(c => norm(c).replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).sort().join('-');
+}
+
+/** Plain "1 Card Name" list, commanders first, for ManaBox / Commander Spellbook import. */
+function exportList(result) {
+  const cm = new Set(result.commanders.map(norm));
+  return [...result.commanders.map(c => '1 ' + c), ...result.all.filter(c => !cm.has(norm(c.name))).map(c => c.q + ' ' + c.name)].join('\n');
+}
+
+const API = { norm, parse, analyze, simulate, rng, edhrecSlug, exportList };
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else root.BracketEngine = API;
+})(this);
