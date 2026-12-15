@@ -36,12 +36,15 @@
 <div class="ladder" id="ladder"></div>
 <ul class="reasons" id="reasons"></ul>
 <div id="countWarn"></div>
+<p class="note" id="status" role="status"></p>
 </div>
 </section>
 
 <section class="grid">
 <div class="card"><h3>Game Changers <small id="gcN"></small></h3><ul class="cl" id="gc"></ul></div>
-<div class="card"><h3>Two-card combos <small id="coN"></small></h3><ul class="cl" id="combos"></ul><p class="note">Checked against a built-in list of well-known combos. Use the Commander Spellbook link below for a complete check.</p></div>
+<div class="card"><h3>Two-card combos <small id="coN"></small></h3><ul class="cl" id="combos"></ul><p class="note" id="comboSrc">Checked against a built-in list of well-known combos.</p>
+<div id="bigWrap" class="hide"><h4>Combos needing more pieces</h4><ul class="cl" id="bigCombos"></ul></div>
+<div id="almostWrap" class="hide"><h4>One card away</h4><ul class="cl" id="almost"></ul></div></div>
 <div class="card"><h3>Speed estimate</h3>
 <div class="speed" id="speed"></div>
 <p id="speedTxt"></p>
@@ -49,6 +52,16 @@
 <p class="note">The bar shows roughly how many turns of setup each bracket expects before someone loses (9, 8, 7, 5; Bracket 5 has none). The odds are from 5,000 shuffled draws: the chance that a known combo is in hand by that turn, with any tutor counting as a missing piece. Mana is not counted.</p>
 </div>
 <div class="card"><h3>Other bracket signals</h3><ul class="cl" id="other"></ul></div>
+<div class="card"><h3>Card check <small>Scryfall</small></h3><ul class="cl" id="check"><li class="empty">Checking cards…</li></ul></div>
+</section>
+
+<section class="card" id="tune">
+<h3>Tune for a bracket</h3>
+<div class="targets" role="group" aria-label="Target bracket" id="targets"></div>
+<div class="tune">
+<div><h4>Cards to cut</h4><div id="cuts"></div></div>
+<div><h4>Cards to consider <small id="recSrc"></small></h4><div id="recs"><p class="empty">Add a commander to get suggestions from EDHREC.</p></div></div>
+</div>
 </section>
 
 <section class="card">
@@ -63,11 +76,13 @@
 <p><a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026">Read the announcement</a> · <a href="https://magic.wizards.com/en/formats/commander#brackets">Commander format page</a></p>
 </details>
 
-<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
+<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>, suggestions from <a href="https://edhrec.com">EDHREC</a>. Your list is sent to Scryfall and Commander Spellbook to check it. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
 </main>
 
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/services.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

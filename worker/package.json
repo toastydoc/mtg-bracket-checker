@@ -1,0 +1,5 @@
+{
+  "name": "mtg-bracket-checker-proxy",
+  "private": true,
+  "type": "module"
+}

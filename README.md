@@ -2,20 +2,28 @@
 
 Paste a Commander (EDH) decklist and see which [Commander Bracket](https://magic.wizards.com/en/formats/commander#brackets) it belongs in. The rules follow the [December 14, 2026 brackets update](https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026).
 
-It's a static site: plain HTML, CSS and JavaScript. There's no build step and no server, and decklists stay in your browser.
+It's a static site: plain HTML, CSS and JavaScript, with no build step. It uses three free services:
+
+- **[Scryfall](https://scryfall.com/docs/api)** checks every card name and supplies mana values, card images, bans and Scryfall's own Game Changer flag.
+- **[Commander Spellbook](https://commanderspellbook.com)** finds every known combo in the deck, plus combos one card away. This needs a small proxy (see below).
+- **[EDHREC](https://edhrec.com)** suggests popular cards for your commander at the bracket you're aiming for.
+
+The decklist is sent to Scryfall and, if the proxy is set up, to Commander Spellbook. Only the commander's name goes to EDHREC. If a service can't be reached, the checker falls back to its built-in lists.
 
 ## What it checks
 
 | Signal | Rule it applies |
 |---|---|
 | Game Changers (all 59, with categories) | 0 → Bracket 1–2 · up to 3, no fast mana → 3 · up to 6, at most 3 fast mana → 4 · more → 5 |
-| Two-card combos (about 70 well-known ones) | Not allowed below Bracket 4 |
+| Two-card combos (Commander Spellbook, plus about 70 built in) | Not allowed below Bracket 4 |
 | Extra-turn cards | More than one → Bracket 4 |
 | Mass land denial | Bracket 5 only |
 | Tutors, fast mana, ramp | Used for the speed estimate and warnings that a deck plays above its bracket |
 
 It also shows:
 
+- **Tune for a bracket.** Pick a target bracket to see what you'd have to cut to reach it, and EDHREC's popular cards for your commander that still fit its limits alongside your list.
+- **Card check.** Misspelled names, banned cards, average mana value, and Game Changers Scryfall knows about that aren't in the built-in list yet.
 - **A rough speed estimate.** The turn the deck can threaten a win, shown against each bracket's expected game length (about 9, 8, 7 and 5 turns).
 - **Combo odds.** From 5,000 simulated shuffles, the chance that a known combo is in hand by turns 3, 4, 5, 6 and 8. Each tutor counts as one missing piece. Mana is not modeled.
 - **Links.** Your commander's EDHREC page and EDHREC combo page, Commander Spellbook's "Find my combos", and Scryfall's Game Changers search.
@@ -31,13 +39,19 @@ Open `index.html` in a browser. Or serve the folder:
 npm start
 ```
 
+## Commander Spellbook proxy
+
+Commander Spellbook's API doesn't allow calls from other websites, so the full combo check goes through a tiny Cloudflare Worker in [`worker/`](worker/). It runs on Cloudflare's free plan. Follow [worker/README.md](worker/README.md) to deploy it, then put its address in `js/config.js`. Until then, the checker uses its built-in combo list.
+
+To try it on your own computer, run `npm run proxy` (see the worker README).
+
 ## Tests
 
 ```powershell
 npm test
 ```
 
-The tests cover parsing, every bracket limit, and the combo simulation. They need Node 18 or later and nothing else.
+The tests cover parsing, every bracket limit, the combo simulation, the service parsers (with fake responses, so no network) and the proxy. They need Node 18 or later and nothing else.
 
 ## Project layout
 
@@ -45,9 +59,12 @@ The tests cover parsing, every bracket limit, and the combo simulation. They nee
 index.html          page
 css/style.css       styles
 js/data.js          bracket rules, Game Changers, combos, card lists
-js/engine.js        parsing, bracket rules, speed estimate, combo simulation (no DOM)
+js/config.js        site settings (Spellbook proxy address)
+js/engine.js        parsing, bracket rules, speed estimate, combo simulation, cuts and suggestion filter (no DOM)
+js/services.js      Scryfall, Commander Spellbook and EDHREC calls
 js/app.js           page wiring
-tests/              node:test tests for engine.js
+tests/              node:test tests
+worker/             Commander Spellbook proxy (Cloudflare Worker)
 .github/workflows/  CI: run the tests, then deploy to GitHub Pages
 ```
 
@@ -61,9 +78,11 @@ In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**
 
 ## Limits
 
-- The checker only knows cards on its built-in lists. A combo not on the list won't be found, so use the Commander Spellbook link for a complete check.
+- Without the Spellbook proxy, the checker only finds combos on its built-in list.
+- Tutors, fast mana, ramp, extra turns and mass land denial come from built-in lists, so a card missing from them isn't counted.
+- EDHREC's data is not an official API and may change. EDHREC still names its bracket pages after the old brackets (exhibition, core, upgraded, optimized, cEDH), so suggestions use the closest match.
 - The speed estimate is a heuristic based on known fast mana, ramp, tutors and combos. It does not play out games.
-- The banned-card warning uses a built-in list and may lag behind the official one.
+- When Scryfall can't be reached, the banned-card warning uses a built-in list that may lag behind the official one.
 
 ## License
 

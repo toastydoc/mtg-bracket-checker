@@ -106,10 +106,18 @@ function simulate(all, combos, tutors, commanders, { runs = 5000, random = Math.
   return turns.map((t, i) => ({ t, p: hit[i] / runs }));
 }
 
+const comboKey = cards => cards.map(norm).sort().join('|');
+
 /**
  * Rate a deck.
  * @param {string} text decklist
- * @param {{commander?: string, themeFirst?: boolean, runs?: number, random?: () => number}} opts
+ * @param {object} opts
+ * @param {string} [opts.commander] commander name(s), partners joined with +
+ * @param {boolean} [opts.themeFirst] the player says the deck is built theme-first (Bracket 1 intent)
+ * @param {Map<string, {name:string, cmc:number, type:string, gc:boolean, banned:boolean}>} [opts.cardInfo]
+ *   Scryfall data keyed by norm(name). Adds mana values, Scryfall's Game Changer flag, legality and unknown names.
+ * @param {{cards:string[], requires?:string[], produces?:string[], id?:string}[]} [opts.extraCombos]
+ *   Combos found by Commander Spellbook. Exactly two cards and no other requirements count as two-card combos.
  */
 function analyze(text, opts = {}) {
   const p = parse(text);
@@ -120,15 +128,34 @@ function analyze(text, opts = {}) {
   all.forEach(c => { const k = norm(c.name); set.set(k, { name: c.name, q: (set.get(k)?.q || 0) + c.q }); });
   const has = n => set.has(norm(n));
   const pick = m => [...set.keys()].filter(k => m.has(k)).map(k => m.get(k));
+  const info = opts.cardInfo || null;
 
   const gcs = pick(gcMap).map(n => ({ n, cat: D.GC[n] }));
+  if (info) for (const [k, v] of set) { const ci = info.get(k); if (ci && ci.gc && !gcMap.has(k)) gcs.push({ n: ci.name || v.name, cat: '?' }); }
   const fastGC = gcs.filter(g => g.cat.includes('F'));
-  const combos = D.COMBOS.filter(c => has(c[0]) && has(c[1]));
+
+  const ext = (opts.extraCombos || []).filter(c => c.cards.length && c.cards.every(has));
+  const isTwo = c => c.cards.length == 2 && !(c.requires && c.requires.length);
+  const combos = [], seen = new Set();
+  const addCombo = (a, b, desc, id) => { const k = comboKey([a, b]); if (!seen.has(k)) { seen.add(k); combos.push([a, b, desc, id]); } };
+  D.COMBOS.filter(c => has(c[0]) && has(c[1])).forEach(c => addCombo(c[0], c[1], c[2]));
+  ext.filter(isTwo).forEach(c => addCombo(c.cards[0], c.cards[1], (c.produces || []).join(', ') || 'Combo', c.id));
+  const bigCombos = ext.filter(c => !isTwo(c));
+
   const extra = pick(exMap), mld = pick(mldMap);
   const tutors = [...gcs.filter(g => g.cat.includes('T')).map(g => g.n), ...pick(tutMap)];
   const fast = pick(fastMap);
   const ramp = [...new Set([...pick(rampMap), ...[...set.keys()].filter(k => D.RAMPRE.test(k) && !rampMap.has(k)).map(k => set.get(k).name)])].filter(n => !fast.includes(n));
-  const banned = [...set.keys()].filter(k => banSet.has(k)).map(k => set.get(k).name);
+  const banned = info
+    ? [...set.keys()].filter(k => info.get(k)?.banned).map(k => set.get(k).name)
+    : [...set.keys()].filter(k => banSet.has(k)).map(k => set.get(k).name);
+  const unknown = info ? [...set.keys()].filter(k => !info.has(k)).map(k => set.get(k).name) : [];
+  let avgMV = null;
+  if (info) {
+    let n = 0, sum = 0;
+    for (const [k, v] of set) { const ci = info.get(k); if (ci && !/\bLand\b/.test(ci.type.split('//')[0])) { n += v.q; sum += ci.cmc * v.q; } }
+    if (n) avgMV = Math.round(sum / n * 100) / 100;
+  }
   const total = all.reduce((s, c) => s + c.q, 0);
 
   const reasons = []; let floor = 1;
@@ -149,6 +176,7 @@ function analyze(text, opts = {}) {
   const nT = tutors.length, nF = fast.length, nR = ramp.length;
   let turn = 10 - 0.45 * nF - 0.18 * nR - 0.08 * gcs.filter(g => g.cat.includes('R')).length;
   if (combos.length) turn -= Math.min(3, 1.2 + 0.22 * nT);
+  if (avgMV != null) turn += (avgMV - 3) * 0.9; // a lower curve plays faster
   const winTurn = Math.round(Math.max(3, Math.min(10, turn)));
 
   const odds = simulate(all, combos, tutors, commanders, { runs: opts.runs, random: opts.random });
@@ -160,7 +188,65 @@ function analyze(text, opts = {}) {
   if (bracket == 2 && !opts.themeFirst && (nT >= 6 || winTurn <= 6)) reasons.push({ b: 3, t: `No Game Changers, but ${nT} tutors and fast mana make it play above Battlecruiser. Mention it before the game.` });
   if (floor == 1 && opts.themeFirst && bracket == 2) reasons.push({ b: 2, t: 'Theme-first was ticked, but the tutors and fast mana fit Battlecruiser better.' });
 
-  return { bracket, reasons, gcs, combos, extra, mld, tutors, fast, ramp, banned, total, winTurn, odds, commanders, all };
+  return { bracket, reasons, gcs, combos, bigCombos, extra, mld, tutors, fast, ramp, banned, unknown, avgMV, total, winTurn, odds, commanders, all };
+}
+
+/**
+ * What to cut to bring a deck down to a target bracket.
+ * Returns [{why, cards, n}] where at least n of cards must go.
+ */
+function cutsFor(r, target) {
+  const out = [];
+  const nonFast = r.gcs.filter(g => !g.cat.includes('F')).map(g => g.n), fastGC = r.gcs.filter(g => g.cat.includes('F')).map(g => g.n);
+  if (target <= 2 && r.gcs.length) out.push({ why: 'Brackets 1 and 2 allow no Game Changers', cards: r.gcs.map(g => g.n), n: r.gcs.length });
+  if (target == 3) {
+    if (fastGC.length) out.push({ why: 'Bracket 3 allows no Permanent Fast Mana Game Changers', cards: fastGC, n: fastGC.length });
+    if (nonFast.length > 3) out.push({ why: 'Bracket 3 allows 3 Game Changers', cards: nonFast, n: nonFast.length - 3 });
+  }
+  if (target == 4) {
+    if (fastGC.length > 3) out.push({ why: 'Bracket 4 allows 3 Permanent Fast Mana Game Changers', cards: fastGC, n: fastGC.length - 3 });
+    const over = r.gcs.length - 6 - Math.max(0, fastGC.length - 3);
+    if (over > 0) out.push({ why: 'Bracket 4 allows 6 Game Changers', cards: r.gcs.map(g => g.n), n: over });
+  }
+  if (target <= 3) {
+    r.combos.forEach(c => out.push({ why: `Two-card combo (${c[2]}): cut one piece`, cards: [c[0], c[1]], n: 1 }));
+    if (r.extra.length > 1) out.push({ why: 'Brackets 1–3 allow one extra-turn card', cards: r.extra, n: r.extra.length - 1 });
+  }
+  if (target <= 4 && r.mld.length) out.push({ why: 'Mass land denial is Bracket 5 only', cards: r.mld, n: r.mld.length });
+  return out;
+}
+
+/**
+ * Keep suggested cards (e.g. from EDHREC) that fit the target bracket alongside the
+ * current deck. recs: [{name, ...}]. almost: Commander Spellbook combos one card away
+ * ({cards, requires}), so a card that would finish a two-card combo is left out below
+ * Bracket 4. Returns the kept recs, in order, each with a note.
+ */
+function filterRecs(r, recs, target, cardInfo, almost = []) {
+  const inDeck = new Set(r.all.map(c => norm(c.name)));
+  const finishes = new Set();
+  for (const c of almost) {
+    if (c.cards.length != 2 || (c.requires && c.requires.length)) continue;
+    const miss = c.cards.map(norm).filter(k => !inDeck.has(k));
+    if (miss.length == 1) finishes.add(miss[0]);
+  }
+  let gcLeft = target <= 2 ? 0 : target == 3 ? 3 - r.gcs.length : target == 4 ? 6 - r.gcs.length : Infinity;
+  let fastLeft = target <= 3 ? 0 : target == 4 ? 3 - r.gcs.filter(g => g.cat.includes('F')).length : Infinity;
+  let extraLeft = target <= 3 ? 1 - r.extra.length : Infinity;
+  const out = [];
+  for (const rec of recs) {
+    const k = norm(rec.name);
+    if (inDeck.has(k) || /^(snow-covered )?(plains|island|swamp|mountain|forest|wastes)$/.test(k)) continue;
+    const gc = gcMap.has(k) || !!cardInfo?.get(k)?.gc;
+    const fastGC = gcMap.has(k) && D.GC[gcMap.get(k)].includes('F');
+    if (target < 5 && mldMap.has(k)) continue;
+    if (exMap.has(k)) { if (extraLeft <= 0) continue; extraLeft--; }
+    if (target <= 3 && finishes.has(k)) continue;
+    if (target <= 3 && D.COMBOS.some(c => (norm(c[0]) == k && inDeck.has(norm(c[1]))) || (norm(c[1]) == k && inDeck.has(norm(c[0]))))) continue;
+    if (gc) { if (gcLeft <= 0 || (fastGC && fastLeft <= 0)) continue; gcLeft--; if (fastGC) fastLeft--; }
+    out.push({ ...rec, note: gc ? 'Game Changer' : '' });
+  }
+  return out;
 }
 
 /** EDHREC uses sorted, hyphenated names for partner pairs. */
@@ -174,7 +260,7 @@ function exportList(result) {
   return [...result.commanders.map(c => '1 ' + c), ...result.all.filter(c => !cm.has(norm(c.name))).map(c => c.q + ' ' + c.name)].join('\n');
 }
 
-const API = { norm, parse, analyze, simulate, rng, edhrecSlug, exportList };
+const API = { norm, parse, analyze, simulate, rng, edhrecSlug, exportList, cutsFor, filterRecs };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.BracketEngine = API;
 })(this);

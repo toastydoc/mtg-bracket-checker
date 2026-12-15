@@ -1,0 +1,7 @@
+name = "mtg-bracket-checker-proxy"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Your site's origin, e.g. "https://yourname.github.io". Comma-separate several. "*" allows any site.
+ALLOWED_ORIGINS = "*"
