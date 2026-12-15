@@ -41,7 +41,7 @@ npm start
 
 ## Commander Spellbook proxy
 
-Commander Spellbook's API doesn't allow calls from other websites, so the full combo check goes through a tiny Cloudflare Worker in [`worker/`](worker/). It runs on Cloudflare's free plan. Follow [worker/README.md](worker/README.md) to deploy it, then put its address in `js/config.js`. Until then, the checker uses its built-in combo list.
+Commander Spellbook's API doesn't allow calls from other websites, so the full combo check goes through a tiny Cloudflare Worker in [`worker/`](worker/). It runs on Cloudflare's free plan. This repo's proxy is deployed at `https://mtg-bracket-checker-proxy.mtg-bracket-checker-proxy.workers.dev` and only answers requests from `https://toastydoc.github.io` and `http://localhost:8765`. If you fork the project, follow [worker/README.md](worker/README.md) to deploy your own and put its address in `js/config.js`. Without a proxy, the checker uses its built-in combo list.
 
 To try it on your own computer, run `npm run proxy` (see the worker README).
 

@@ -5,5 +5,5 @@
  * skip the Spellbook combo check.
  */
 window.BracketConfig = {
-  spellbookProxy: '',
+  spellbookProxy: 'https://mtg-bracket-checker-proxy.mtg-bracket-checker-proxy.workers.dev',
 };
