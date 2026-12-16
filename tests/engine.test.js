@@ -145,3 +145,30 @@ test('odd inputs: BOM CSV, Aether spelling, SB: lines, x1 quantities, commander 
   assert.equal(r.commanders.length, 1);
   assert.equal(r.total, 2);
 });
+
+test('speed estimates never raise the bracket', () => {
+  const fastCombo = ['1 Mana Vault', '1 Demonic Tutor', '1 Vampiric Tutor', '1 Rhystic Study', "1 Thassa's Oracle", '1 Demonic Consultation',
+    '1 Dark Ritual', '1 Lotus Petal', '1 Cabal Ritual', '1 Rite of Flame', '1 Simian Spirit Guide', '1 Elvish Spirit Guide', '1 Grim Tutor',
+    '1 Diabolic Intent', '1 Personal Tutor', '1 Wishclaw Talisman', '1 Diabolic Tutor', '1 Lim-Dûl\'s Vault', '1 Pyretic Ritual', '1 Desperate Ritual'];
+  const r = deck(fastCombo);
+  assert.equal(r.bracket, 4);
+  assert.ok(r.reasons.some(x => x.adv && x.b == 5), 'speed shows as a note');
+});
+
+test('cuts never ask you to cut your commander', () => {
+  const r = deck(['1 Zealous Conscripts'], 'Kiki-Jiki, Mirror Breaker');
+  const c = E.cutsFor(r, 3).find(x => /combo/i.test(x.why));
+  assert.deepEqual(c.cards, ['Zealous Conscripts']);
+});
+
+test('suggestions never pair up into a combo', () => {
+  const r = deck(['1 Sol Ring'], 'Edgar Markov');
+  const kept = E.filterRecs(r, [{ name: 'Exquisite Blood' }, { name: 'Sanguine Bond' }, { name: 'Arcane Signet' }], 2, null);
+  assert.deepEqual(kept.map(k => k.name), ['Exquisite Blood', 'Arcane Signet']);
+});
+
+test('cards removed from the Game Changer list stay off it', () => {
+  const info = new Map([[E.norm('Consecrated Sphinx'), { name: 'Consecrated Sphinx', gc: true, cmc: 6, type: 'Creature' }]]);
+  const r = E.analyze('1 Consecrated Sphinx', { runs: 10, cardInfo: info });
+  assert.equal(r.gcs.length, 0);
+});

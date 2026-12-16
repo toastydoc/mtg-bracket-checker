@@ -41,7 +41,7 @@ function saltOf(names) {
 }
 
 const gcMap = mapOf(Object.keys(D.GC)), exMap = mapOf(D.EXTRA), mldMap = mapOf(D.MLD),
-  tutMap = mapOf(D.TUTORS), fastMap = mapOf(D.FAST), rampMap = mapOf(D.RAMP), banSet = new Set(D.BANNED.map(norm));
+  tutMap = mapOf(D.TUTORS), anyTutMap = mapOf(D.ANY_TUTORS), gcGone = new Set(D.GC_REMOVED.map(norm)), fastMap = mapOf(D.FAST), rampMap = mapOf(D.RAMP), banSet = new Set(D.BANNED.map(norm));
 
 function parseCSV(t) {
   const rows = []; let r = [], f = '', q = false;
@@ -166,7 +166,7 @@ function analyze(text, opts = {}) {
   const info = opts.cardInfo || null;
 
   const gcs = pick(gcMap).map(n => ({ n, cat: D.GC[n] }));
-  if (info) for (const [k, v] of set) { const ci = info.get(k); if (ci && ci.gc && !gcMap.has(k)) gcs.push({ n: ci.name || v.name, cat: '?' }); }
+  if (info) for (const [k, v] of set) { const ci = info.get(k); if (ci && ci.gc && !gcMap.has(k) && !gcGone.has(k)) gcs.push({ n: ci.name || v.name, cat: '?' }); }
   const fastGC = gcs.filter(g => g.cat.includes('F'));
 
   const ext = (opts.extraCombos || []).filter(c => c.cards.length && c.cards.every(has));
@@ -214,14 +214,20 @@ function analyze(text, opts = {}) {
   if (avgMV != null) turn += (avgMV - 3) * 0.9; // a lower curve plays faster
   const winTurn = Math.round(Math.max(3, Math.min(10, turn)));
 
-  const odds = simulate(all, combos, tutors, commanders, { runs: opts.runs, random: opts.random });
-  if (floor < 5 && winTurn <= 4 && (combos.length || nT >= 8)) need(5, `Plays like Unlimited: a likely win around turn ${winTurn} with ${nT} tutors and ${nF} fast mana pieces.`);
-  else if (floor == 3 && winTurn <= 5) reasons.push({ b: 4, t: `Fast for Bracket 3: it can threaten a win around turn ${winTurn}. Expect to be treated as High-Power.` });
+  // Only tutors that can find most cards count toward combo odds.
+  const anyTutors = tutors.filter(n => anyTutMap.has(norm(n)));
+  const odds = opts.runs === 0 ? null : simulate(all, combos, anyTutors, commanders, { runs: opts.runs, random: opts.random });
+  // Speed notes are the checker's estimate, not official rules, so they never change the bracket.
+  if (floor < 5 && winTurn <= 4 && (combos.length || nT >= 8)) reasons.push({ b: 5, adv: true, t: `Checker's estimate: it could win around turn ${winTurn}, which is cEDH speed. Tell your table.` });
+  else if (floor == 3 && winTurn <= 5) reasons.push({ b: 4, adv: true, t: `Checker's estimate: fast for Bracket 3 (a possible win around turn ${winTurn}). Your table may treat it as Bracket 4.` });
 
   let bracket = floor;
   if (floor == 1) bracket = opts.themeFirst && nT <= 1 && nF <= 1 ? 1 : 2;
-  if (bracket == 2 && !opts.themeFirst && (nT >= 6 || winTurn <= 6)) reasons.push({ b: 3, t: `No Game Changers, but ${nT} tutors and fast mana make it play above Battlecruiser. Mention it before the game.` });
-  if (floor == 1 && opts.themeFirst && bracket == 2) reasons.push({ b: 2, t: 'Theme-first was ticked, but the tutors and fast mana fit Battlecruiser better.' });
+  if (bracket == 2 && !opts.themeFirst && (nT >= 6 || winTurn <= 6)) {
+    const why = [nT ? `${nT} tutor${s(nT)}` : '', nF ? `${nF} fast mana card${s(nF)}` : ''].filter(Boolean).join(' and ') || 'its speed';
+    reasons.push({ b: 3, adv: true, t: `No Game Changers, but ${why} make it play like Bracket 3. Tell your table before you play.` });
+  }
+  if (floor == 1 && opts.themeFirst && bracket == 2) reasons.push({ b: 2, adv: true, t: "Theme-first was ticked, but this checker keeps Bracket 1 for decks with at most one tutor and one fast mana card." });
 
   const salt = saltOf(all.map(c => c.name));
   return { bracket, reasons, gcs, combos, bigCombos, extra, mld, tutors, fast, ramp, banned, unknown, avgMV, total, winTurn, odds, commanders, all, salt };
@@ -245,7 +251,12 @@ function cutsFor(r, target) {
     if (over > 0) out.push({ why: 'Bracket 4 allows 6 Game Changers', cards: r.gcs.map(g => g.n), n: over });
   }
   if (target <= 3) {
-    r.combos.forEach(c => out.push({ why: `Two-card combo (${c[2]}): cut one piece`, cards: [c[0], c[1]], n: 1 }));
+    const cmd = new Set(r.commanders.map(norm));
+    r.combos.forEach(c => {
+      const cards = [c[0], c[1]].filter(n => !cmd.has(norm(n)));
+      out.push(cards.length ? { why: `Two-card combo (${c[2]}): cut ${cards.length > 1 ? 'either card' : 'this card, since the other is your commander'}`, cards, n: 1 }
+        : { why: `Two-card combo (${c[2]}) made of your commanders: change commander`, cards: [c[0], c[1]], n: 1 });
+    });
     if (r.extra.length > 1) out.push({ why: 'Brackets 1–3 allow one extra-turn card', cards: r.extra, n: r.extra.length - 1 });
   }
   if (target <= 4 && r.mld.length) out.push({ why: 'Mass land denial is Bracket 5 only', cards: r.mld, n: r.mld.length });
@@ -269,7 +280,7 @@ function filterRecs(r, recs, target, cardInfo, almost = []) {
   let gcLeft = target <= 2 ? 0 : target == 3 ? 3 - r.gcs.length : target == 4 ? 6 - r.gcs.length : Infinity;
   let fastLeft = target <= 3 ? 0 : target == 4 ? 3 - r.gcs.filter(g => g.cat.includes('F')).length : Infinity;
   let extraLeft = target <= 3 ? 1 - r.extra.length : Infinity;
-  const out = [];
+  const out = [], have = new Set(inDeck);
   for (const rec of recs) {
     const k = norm(rec.name);
     if (inDeck.has(k) || /^(snow-covered )?(plains|island|swamp|mountain|forest|wastes)$/.test(k)) continue;
@@ -278,8 +289,9 @@ function filterRecs(r, recs, target, cardInfo, almost = []) {
     if (target < 5 && mldMap.has(k)) continue;
     if (exMap.has(k)) { if (extraLeft <= 0) continue; extraLeft--; }
     if (target <= 3 && finishes.has(k)) continue;
-    if (target <= 3 && D.COMBOS.some(c => (norm(c[0]) == k && inDeck.has(norm(c[1]))) || (norm(c[1]) == k && inDeck.has(norm(c[0]))))) continue;
+    if (target <= 3 && D.COMBOS.some(c => (norm(c[0]) == k && have.has(norm(c[1]))) || (norm(c[1]) == k && have.has(norm(c[0]))))) continue;
     if (gc) { if (gcLeft <= 0 || (fastGC && fastLeft <= 0)) continue; gcLeft--; if (fastGC) fastLeft--; }
+    have.add(k);   // so two suggestions can't complete a combo together
     out.push({ ...rec, note: gc ? 'Game Changer' : '' });
   }
   return out;
