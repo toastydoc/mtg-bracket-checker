@@ -95,7 +95,7 @@ function render(L) {
   const w = [];
   if (L.total && L.total != 100) w.push(`The list has ${L.total} cards including commanders; a Commander deck has 100.`);
   if (!L.commanders.length) w.push('No commander found. Add it above for EDHREC links, suggestions and combo checks.');
-  if (L.banned.length) w.push('Banned in Commander: ' + L.banned.join(', ') + '.');
+  if (L.banned.length) w.push('Banned in Commander: ' + L.banned.join(', ') + (L.bracket == 1 || $('theme1').checked ? '. At Bracket 1 these are fine if your table agrees.' : '.'));
   if (L.unknown.length) w.push('Not found on Scryfall (check the spelling): ' + L.unknown.join(', ') + '.');
   $('countWarn').innerHTML = w.map(x => `<p class="warn">${esc(x)}</p>`).join('');
 
@@ -214,7 +214,7 @@ async function loadRecs() {
     $('recs').innerHTML = recs.length
       ? (spells.length ? '<ul class="recs">' + spells.map(li).join('') + '</ul>' : '')
         + (lands.length ? '<h4>Lands</h4><ul class="recs">' + lands.map(li).join('') + '</ul>' : '')
-        + '<p class="note">Popular cards for this commander that you don\'t run yet, leaving out any that would break the bracket\'s limits alongside your current list.</p>'
+        + '<p class="note">Popular cards for this commander that you don\'t run yet that keep you in this bracket.</p>'
       : '<p class="empty">No suggestions fit this bracket.</p>';
   } catch (e) {
     if (loadRecs.want != want) return;

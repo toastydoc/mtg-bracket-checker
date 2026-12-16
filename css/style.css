@@ -81,3 +81,4 @@ ul.cl li img{width:32px;border-radius:3px;flex:none}
 .saltBar span{font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
 ul.cl em.salt{align-self:center;flex:none;color:#fff;font-style:normal;font-weight:700;border-radius:6px;padding:1px 7px;font-size:13px}
 @media(max-width:500px){.saltBar div:not(.on) span{display:none}}
+ul.guide{margin:0 0 10px;padding-left:20px;display:grid;gap:4px;font-size:15px}

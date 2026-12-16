@@ -7,13 +7,13 @@
  */
 (function (root) {
 const BR=[
-{n:1,name:'Exhibition',c:'var(--b1)',turns:9,txt:'Theme and flavor first. No Game Changers, no two-card combos, no mass land denial, no more than one extra turn.'},
-{n:2,name:'Battlecruiser',c:'var(--b2)',turns:8,txt:'Long, incremental games. No Game Changers, no two-card combos, no mass land denial, no more than one extra turn.'},
-{n:3,name:'Clash',c:'var(--b3)',turns:7,txt:'Up to 3 Game Changers, none of them Permanent Fast Mana. No two-card combos, no mass land denial, no more than one extra turn.'},
-{n:4,name:'High-Power',c:'var(--b4)',turns:5,txt:'Up to 6 Game Changers, up to 3 of them Permanent Fast Mana. Two-card combos and extra turns allowed. No mass land denial.'},
-{n:5,name:'Unlimited',c:'var(--b5)',turns:null,txt:'No restrictions. Build to win; includes cEDH.'}];
+{n:1,name:'Exhibition',c:'var(--b1)',turns:9,txt:'Theme and fun come first, not winning. No Game Changers, no two-card combos, no mass land denial, no more than one extra turn.'},
+{n:2,name:'Battlecruiser',c:'var(--b2)',turns:8,txt:'Precons and casual decks: long games where everyone gets to do their thing. No Game Changers, no two-card combos, no mass land denial, no more than one extra turn.'},
+{n:3,name:'Clash',c:'var(--b3)',turns:7,txt:'Upgraded decks with strong cards. Up to 3 Game Changers, none of them permanent fast mana. No two-card combos, no mass land denial, no more than one extra turn.'},
+{n:4,name:'High-Power',c:'var(--b4)',turns:5,txt:'Explosive and tuned, but not max power. Up to 6 Game Changers, up to 3 of them permanent fast mana. Two-card combos and extra turns allowed. No mass land denial.'},
+{n:5,name:'Unlimited',c:'var(--b5)',turns:null,txt:'Anything goes, including competitive (cEDH) decks.'}];
 
-const GCC={D:'Disruption',T:'Tutor',R:'Resource advantage',F:'Permanent fast mana',C:'Combo piece','?':'Flagged by Scryfall'};
+const GCC={D:'Disruption',T:'Tutor',R:'Resource advantage',F:'Fast mana',C:'Combo piece','?':'Flagged by Scryfall'};
 const GC={
 "Drannith Magistrate":"D","Enlightened Tutor":"T","Farewell":"D","Humility":"D","Serra's Sanctum":"F","Smothering Tithe":"R","Teferi's Protection":"D",
 "Cyclonic Rift":"D","Displacer Kitten":"C","Fierce Guardianship":"D","Force of Will":"D","Gifts Ungiven":"T","Intuition":"T","Mana Drain":"R","Mystical Tutor":"T","Narset, Parter of Veils":"D","Rhystic Study":"R","Thassa's Oracle":"C",

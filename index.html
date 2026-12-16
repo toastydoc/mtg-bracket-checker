@@ -10,21 +10,21 @@
 <body>
 <header><div class="in">
 <h1>MTG Bracket Checker</h1>
-<p>Paste a Commander decklist. The checker rates the deck against the Commander Brackets as updated on December 14, 2026.</p>
+<p>Paste a Commander decklist to see which bracket it fits. Uses the bracket rules from December 14, 2026.</p>
 </div></header>
 
 <main>
 <section class="top">
 <div class="card">
-<label for="cmd">Commander (and partner, separated by +)</label>
+<label for="cmd">Commander (for a partner, add + and its name)</label>
 <input id="cmd" type="text" placeholder="e.g. Atraxa, Praetors' Voice" autocomplete="off">
 <label for="deck">Decklist</label>
 <textarea id="deck" spellcheck="false" placeholder="1 Sol Ring&#10;1 Rhystic Study&#10;..."></textarea>
-<p class="note" id="sampleNote">Loaded with a short sample list. It reads Moxfield, Archidekt, EDHREC and ManaBox text exports, and ManaBox CSV.</p>
+<p class="note" id="sampleNote">This is a sample deck. Paste your own: lists from Moxfield, Archidekt, EDHREC and ManaBox all work.</p>
 <div class="row">
 <button id="go" class="go">Check bracket</button>
 <button id="clear">Clear</button>
-<label class="note" style="margin:0;font-weight:500"><input type="checkbox" id="theme1"> Theme-first deck (Bracket 1 intent)</label>
+<label class="note" style="margin:0;font-weight:500"><input type="checkbox" id="theme1"> Built for theme, not power (Bracket 1)</label>
 </div>
 </div>
 
@@ -56,7 +56,7 @@
 <div class="card" id="saltCard"><h3>Salt <small>EDHREC</small></h3>
 <div class="saltTop"><div class="saltNum" id="saltNum">–</div><div><b id="saltName"></b><div class="note" id="saltTxt"></div></div></div>
 <div class="saltBar" id="saltBar" aria-hidden="true"></div>
-<h4>High Salt Cards <small id="saltN"></small></h4>
+<h4>Saltiest cards <small id="saltN"></small></h4>
 <ul class="cl" id="saltCards"></ul>
 <p class="note">From EDHREC's player survey: each card scores 0 (nobody minds) to 4 (everyone hates it), and the deck's score adds them up. Most casual decks land between 20 and 45.</p>
 </div>
@@ -113,7 +113,15 @@ Suggest
 
 <details class="card"><summary>The bracket rules this checker uses</summary>
 <div id="rules"></div>
-<p class="note">From the Commander Brackets beta update of December 14, 2026. All limits apply unless the table agrees otherwise. Sol Ring is not a Game Changer.</p>
+<h4>How Wizards says to use them</h4>
+<ul class="guide">
+<li>Brackets are a shared language for talking about decks before a game, not a rulebook to enforce.</li>
+<li>Pick the bracket you want to play at before you build, then build to it.</li>
+<li>Talk to your table. A Rule 0 chat about what each deck does matters more than any checker.</li>
+<li>Combos and extra turns count when the deck is built to use them. A combo you'd never go for, or didn't know about, isn't the point.</li>
+<li>Bracket 1 is about the rule of cool: theme and fun over winning. Your table can okay cards that are normally banned.</li>
+</ul>
+<p class="note">From the Commander Brackets beta update of December 14, 2026. Sol Ring is not a Game Changer. Things this checker adds on its own, such as the speed guess, the tutor and fast mana limits it uses for Bracket 1, and its list of mass land denial cards, are its own reading, not official rules.</p>
 <p><a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026">Read the announcement</a> · <a href="https://magic.wizards.com/en/formats/commander#brackets">Commander format page</a></p>
 </details>
 

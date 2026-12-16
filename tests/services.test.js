@@ -109,7 +109,7 @@ test('cutsFor lists what must go to reach a lower bracket', () => {
   assert.equal(r.bracket, 5);
   const to3 = E.cutsFor(r, 3);
   assert.deepEqual(to3.map(c => [c.n, c.cards.length]), [[1, 1], [1, 4], [1, 2], [1, 2], [1, 1]]);
-  assert.match(to3[0].why, /Fast Mana/);
+  assert.match(to3[0].why, /fast-mana/);
   const to2 = E.cutsFor(r, 2);
   assert.equal(to2[0].n, 5);
   assert.deepEqual(E.cutsFor(r, 5), []);

@@ -198,14 +198,14 @@ function analyze(text, opts = {}) {
   const s = n => n > 1 ? 's' : '';
   if (gcs.length == 0) reasons.push({ b: 2, t: 'No Game Changers: fits Brackets 1 and 2.' });
   else if (gcs.length <= 3 && !fastGC.length) need(3, `${gcs.length} Game Changer${s(gcs.length)}, none of them fast mana: Bracket 3 or higher.`);
-  if (fastGC.length && fastGC.length <= 3 && gcs.length <= 6) need(4, `${fastGC.length} Permanent Fast Mana Game Changer${s(fastGC.length)} (${fastGC.map(g => g.n).join(', ')}): Bracket 4 or higher.`);
+  if (fastGC.length && fastGC.length <= 3 && gcs.length <= 6) need(4, `${fastGC.length} fast-mana Game Changer${s(fastGC.length)} (${fastGC.map(g => g.n).join(', ')}): Bracket 4 or higher.`);
   if (gcs.length > 3 && gcs.length <= 6 && fastGC.length <= 3) need(4, `${gcs.length} Game Changers is more than Bracket 3's limit of 3.`);
   if (gcs.length > 6) need(5, `${gcs.length} Game Changers is more than Bracket 4's limit of 6.`);
-  if (fastGC.length > 3) need(5, `${fastGC.length} Permanent Fast Mana Game Changers is more than Bracket 4's limit of 3.`);
-  if (combos.length) need(4, `${combos.length} two-card combo${s(combos.length)} (${combos.map(c => c[0] + ' + ' + c[1]).join('; ')}): not allowed below Bracket 4.`);
-  if (extra.length > 1) need(4, `${extra.length} extra-turn cards (${extra.join(', ')}): Brackets 1–3 allow one extra turn at most.`);
-  else if (extra.length == 1) reasons.push({ b: 1, t: `One extra-turn card (${extra[0]}) is fine at any bracket, unless the deck recurs it.` });
-  if (mld.length) need(5, `Mass land denial (${mld.join(', ')}): only Bracket 5 allows it.`);
+  if (fastGC.length > 3) need(5, `${fastGC.length} fast-mana Game Changers is more than Bracket 4's limit of 3.`);
+  if (combos.length) need(4, `${combos.length} two-card combo${s(combos.length)} (${combos.map(c => c[0] + ' + ' + c[1]).join('; ')}): not allowed below Bracket 4 if the deck is built to use ${combos.length > 1 ? 'them' : 'it'}.`);
+  if (extra.length > 1) need(4, `${extra.length} extra-turn cards (${extra.join(', ')}): Brackets 1–3 allow one at most, and no chaining extra turns.`);
+  else if (extra.length == 1) reasons.push({ b: 1, t: `One extra-turn card (${extra[0]}) is fine at any bracket, as long as the deck doesn't keep replaying it.` });
+  if (mld.length) need(5, `Mass land denial (${mld.join(', ')}): only Bracket 5 allows it. This list is the checker's reading of the rule.`);
 
   // Rough speed heuristic: fast mana, ramp, resource Game Changers, combos backed by tutors.
   const nT = tutors.length, nF = fast.length, nR = ramp.length;
@@ -242,11 +242,11 @@ function cutsFor(r, target) {
   const nonFast = r.gcs.filter(g => !g.cat.includes('F')).map(g => g.n), fastGC = r.gcs.filter(g => g.cat.includes('F')).map(g => g.n);
   if (target <= 2 && r.gcs.length) out.push({ why: 'Brackets 1 and 2 allow no Game Changers', cards: r.gcs.map(g => g.n), n: r.gcs.length });
   if (target == 3) {
-    if (fastGC.length) out.push({ why: 'Bracket 3 allows no Permanent Fast Mana Game Changers', cards: fastGC, n: fastGC.length });
+    if (fastGC.length) out.push({ why: 'Bracket 3 allows no fast-mana Game Changers', cards: fastGC, n: fastGC.length });
     if (nonFast.length > 3) out.push({ why: 'Bracket 3 allows 3 Game Changers', cards: nonFast, n: nonFast.length - 3 });
   }
   if (target == 4) {
-    if (fastGC.length > 3) out.push({ why: 'Bracket 4 allows 3 Permanent Fast Mana Game Changers', cards: fastGC, n: fastGC.length - 3 });
+    if (fastGC.length > 3) out.push({ why: 'Bracket 4 allows 3 fast-mana Game Changers', cards: fastGC, n: fastGC.length - 3 });
     const over = r.gcs.length - 6 - Math.max(0, fastGC.length - 3);
     if (over > 0) out.push({ why: 'Bracket 4 allows 6 Game Changers', cards: r.gcs.map(g => g.n), n: over });
   }

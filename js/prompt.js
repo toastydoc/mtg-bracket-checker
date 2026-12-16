@@ -34,7 +34,7 @@ function buildPrompt(L, o = {}) {
     'You are an experienced Magic: The Gathering Commander (EDH) deck builder. Help me improve the deck below.',
     '',
     '## What I want',
-    `- Target: Bracket ${target} (${b.name}) under the Commander Brackets as updated on December 14, 2026. ${b.txt}${b.turns ? ` Games at this bracket usually last about ${b.turns} turns before someone loses.` : ''}`,
+    `- Target: Bracket ${target} (${b.name}) under the Commander Brackets as updated on December 14, 2026. ${b.txt}${b.turns ? ` Expect about ${b.turns} turns of setup before someone loses.` : ''}`,
     `- Main goal: ${GOALS[o.goal] || GOALS.overall}.`,
     `- Budget: ${BUDGETS[o.budget] || BUDGETS.any}`,
     `- Suggest about ${swaps} swaps (one card out, one card in).`,
