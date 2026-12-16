@@ -95,3 +95,8 @@ test('export puts the commander first', () => {
   const r = deck(['2 Island']);
   assert.equal(E.exportList(r), "1 Atraxa, Praetors' Voice\n2 Island");
 });
+
+test('board wipes that spare lands are not mass land denial', () => {
+  const r = deck(['1 Ruinous Ultimatum', '1 Armageddon Clock', '1 Embargo', '1 Boom // Bust']);
+  assert.deepEqual(r.mld, ['Boom // Bust']);
+});
