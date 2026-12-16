@@ -1,7 +1,7 @@
 /* Page wiring for MTG Bracket Checker. Analysis lives in engine.js, network calls in services.js. */
 (function () {
 const { BR, GCC, GC } = window.BracketData;
-const E = window.BracketEngine, S = window.BracketServices, P = window.BracketPrompt;
+const E = window.BracketEngine, S = window.BracketServices, P = window.BracketPrompt, Sh = window.BracketShare;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
@@ -178,8 +178,7 @@ function renderPrompt() {
 }
 ['aiGoal', 'aiBudget', 'aiSwaps'].forEach(id => $(id).addEventListener('change', renderPrompt));
 ['aiKeep', 'aiNotes'].forEach(id => $(id).addEventListener('input', renderPrompt));
-async function copyPrompt() {
-  const text = $('aiPrompt').value;
+async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch (e) {
     // Older copy route, for browsers or frames that block the Clipboard API.
@@ -188,12 +187,29 @@ async function copyPrompt() {
     document.body.appendChild(t); t.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
     t.remove();
-    if (ok) return true;
-    $('aiPrompt').closest('details').open = true;
-    $('aiPrompt').focus(); $('aiPrompt').select();
-    return false;
+    return ok;
   }
 }
+async function copyPrompt() {
+  if (await copyText($('aiPrompt').value)) return true;
+  $('aiPrompt').closest('details').open = true;
+  $('aiPrompt').focus(); $('aiPrompt').select();
+  return false;
+}
+
+// Share: the deck rides in the link after #, so it never touches a server.
+async function shareLink() {
+  const packed = await Sh.packDeck({ d: $('deck').value, c: $('cmd').value, t: $('theme1').checked });
+  return location.href.split('#')[0] + '#d=' + packed;
+}
+$('copyLink').onclick = async () => {
+  const link = await shareLink();
+  $('shareMsg').textContent = await copyText(link) ? 'Link copied. Anyone who opens it sees this list and its check.' : 'Copying was blocked. Copy this link: ' + link;
+};
+$('copySum').onclick = async () => {
+  const text = Sh.summaryText(last, BR, await shareLink());
+  $('shareMsg').textContent = await copyText(text) ? 'Summary copied. Paste it in your group chat.' : 'Copying was blocked in this browser.';
+};
 $('aiCopy').onclick = async () => {
   $('aiMsg').textContent = await copyPrompt() ? 'Copied. Paste it into any AI chat.' : 'Copying was blocked. The prompt is selected below: copy it yourself.';
 };
@@ -250,10 +266,21 @@ $('clear').onclick = () => {
   try { localStorage.removeItem(STORE); } catch (e) {}
 };
 
-try {
-  const s = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (s && s.d) { $('deck').value = s.d; $('cmd').value = s.c || ''; $('sampleNote').textContent = 'Your last list, saved in this browser.'; }
-} catch (e) {}
-if (!$('deck').value) $('deck').value = SAMPLE;
-run();
+async function start() {
+  // A shared link wins over the saved list, but isn't saved until you edit it.
+  const m = location.hash.match(/^#d=([A-Za-z0-9_-]+)$/);
+  const shared = m ? await Sh.unpackDeck(m[1]) : null;
+  if (shared) {
+    $('deck').value = shared.d; $('cmd').value = shared.c; $('theme1').checked = shared.t;
+    $('sampleNote').textContent = 'A shared list. Your own saved list is untouched until you edit this one.';
+  } else {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (s && s.d) { $('deck').value = s.d; $('cmd').value = s.c || ''; $('sampleNote').textContent = 'Your last list, saved in this browser.'; }
+    } catch (e) {}
+  }
+  if (!$('deck').value) $('deck').value = SAMPLE;
+  run();
+}
+start();
 })();
