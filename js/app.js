@@ -1,7 +1,7 @@
 /* Page wiring for MTG Bracket Checker. Analysis lives in engine.js, network calls in services.js. */
 (function () {
 const { BR, GCC, GC } = window.BracketData;
-const E = window.BracketEngine, S = window.BracketServices;
+const E = window.BracketEngine, S = window.BracketServices, P = window.BracketPrompt;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
@@ -43,7 +43,7 @@ Deck
 6 Swamp`;
 
 const cardInfo = new Map();   // Scryfall data, kept across checks
-let last = null, sb = null, sfOk = false, sbNote = '', run_id = 0, target = null, picked = false;
+let last = null, sb = null, sfOk = false, sbNote = '', run_id = 0, target = null, picked = false, aiPicked = false;
 const recCache = new Map();
 
 function analyze() {
@@ -57,7 +57,7 @@ function analyze() {
 
 async function run() {
   const id = ++run_id;
-  sb = null; sfOk = false; sbNote = ''; target = null; picked = false;
+  sb = null; sfOk = false; sbNote = ''; target = null; picked = false; aiPicked = false;
   analyze();
   const status = [];
   $('status').textContent = 'Checking cards on Scryfall' + (proxy ? ' and combos on Commander Spellbook' : '') + '…';
@@ -157,7 +157,47 @@ function renderTune() {
   $('cuts').innerHTML = target > L.bracket ? `<p class="empty">The deck already fits Bracket ${target}. Nothing needs to go.</p>`
     : cuts.length ? cuts.map(c => `<div class="cut"><b>${c.n == c.cards.length ? 'Cut' : 'Cut ' + c.n + ' of'}: ${esc(c.cards.join(', '))}</b>${esc(c.why)}</div>`).join('')
     : `<p class="empty">Nothing to cut: the deck fits Bracket ${target}.</p>`;
+  if (!aiPicked) $('aiTarget').value = target;
+  renderPrompt();
 }
+
+// "Refine with AI": builds a prompt for the user to paste into an AI chat. Nothing is sent from here.
+$('aiTarget').innerHTML = BR.map(x => `<option value="${x.n}">Bracket ${x.n} · ${x.name}</option>`).join('');
+function renderPrompt() {
+  if (!last) return;
+  $('aiPrompt').value = P.buildPrompt(last, {
+    target: +$('aiTarget').value || last.bracket, goal: $('aiGoal').value, budget: $('aiBudget').value,
+    swaps: +$('aiSwaps').value, keep: $('aiKeep').value, notes: $('aiNotes').value,
+  });
+}
+['aiGoal', 'aiBudget', 'aiSwaps'].forEach(id => $(id).addEventListener('change', renderPrompt));
+['aiKeep', 'aiNotes'].forEach(id => $(id).addEventListener('input', renderPrompt));
+$('aiTarget').addEventListener('change', () => { aiPicked = true; renderPrompt(); });
+async function copyPrompt() {
+  const text = $('aiPrompt').value;
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    // Older copy route, for browsers or frames that block the Clipboard API.
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+    t.remove();
+    if (ok) return true;
+    $('aiPrompt').closest('details').open = true;
+    $('aiPrompt').focus(); $('aiPrompt').select();
+    return false;
+  }
+}
+$('aiCopy').onclick = async () => {
+  $('aiMsg').textContent = await copyPrompt() ? 'Copied. Paste it into any AI chat.' : 'Copying was blocked. The prompt is selected below: copy it yourself.';
+};
+$('aiGemini').onclick = async () => {
+  const ok = await copyPrompt();
+  window.open('https://gemini.google.com/app', '_blank', 'noopener');
+  $('aiMsg').textContent = ok ? 'Copied. In Gemini, click the message box and paste (Ctrl+V, or long-press and Paste on a phone).'
+    : 'Copying was blocked. The prompt is selected below: copy it, then paste it into Gemini.';
+};
 
 async function loadRecs() {
   const L = last;

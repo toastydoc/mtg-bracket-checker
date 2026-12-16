@@ -64,6 +64,46 @@
 </div>
 </section>
 
+<section class="card" id="ai">
+<h3>Refine this deck with AI</h3>
+<p class="note">Fill in the blanks, and the checker writes a detailed prompt with your list and its results. Paste it into Gemini or any AI chat. Nothing is sent anywhere until you paste it.</p>
+<p class="madlib">Help me turn this into a
+<select id="aiTarget" aria-label="Target bracket"></select> deck.
+Mainly I want to
+<select id="aiGoal" aria-label="Main goal">
+<option value="overall">tighten it up overall</option>
+<option value="mana">fix the mana and ramp</option>
+<option value="draw">draw more cards</option>
+<option value="interaction">add removal and interaction</option>
+<option value="theme">lean into the theme</option>
+<option value="speed">make it faster</option>
+<option value="fun">make it more fun for the table</option>
+</select>.
+Price:
+<select id="aiBudget" aria-label="Budget">
+<option value="any">doesn't matter</option>
+<option value="b10">under $10 a card</option>
+<option value="b5">under $5 a card</option>
+<option value="b1">under $1 a card</option>
+</select>.
+Suggest
+<select id="aiSwaps" aria-label="Number of swaps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select> swaps.</p>
+<label for="aiKeep">Never cut (optional, separate with commas)</label>
+<input id="aiKeep" type="text" placeholder="e.g. Doubling Season, Deepglow Skate" autocomplete="off">
+<label for="aiNotes">Anything else? (optional)</label>
+<input id="aiNotes" type="text" placeholder="e.g. My group hates stax. I'd like more tokens." autocomplete="off">
+<div class="row">
+<button id="aiGemini" class="go">Copy prompt and open Gemini</button>
+<button id="aiCopy">Copy prompt only</button>
+<span id="aiMsg" class="note" role="status"></span>
+</div>
+<details><summary>See or edit the prompt</summary>
+<textarea id="aiPrompt" spellcheck="false" aria-label="AI prompt"></textarea>
+<p class="note">Changing a blank above rewrites the prompt, so make your own edits last.</p>
+</details>
+<p class="note">AI can get cards and rules wrong. When it gives you a new list, paste it back in here and check it.</p>
+</section>
+
 <section class="card">
 <h3>Deck links</h3>
 <div class="links" id="links"></div>
@@ -83,6 +123,7 @@
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/services.js"></script>
+<script src="js/prompt.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

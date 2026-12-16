@@ -72,3 +72,8 @@ ul.cl li .nm{display:flex;gap:8px;align-items:center}
 ul.cl li img{width:32px;border-radius:3px;flex:none}
 .cut{background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:14px}
 .cut b{display:block}
+.madlib{font-size:17px;line-height:2.4;margin:8px 0 4px}
+.madlib select{font:600 16px Inter,sans-serif;min-height:40px;padding:0 8px;margin:0 2px;border-radius:8px;border:1px solid var(--acc);background:var(--bg);color:var(--ink);max-width:100%}
+.madlib select:focus-visible,#ai select:focus-visible{outline:3px solid var(--b3);outline-offset:2px}
+#aiPrompt{min-height:260px;font:13px/1.45 ui-monospace,Consolas,monospace;margin-top:8px}
+#ai details summary{cursor:pointer;font-weight:600;margin-top:12px}

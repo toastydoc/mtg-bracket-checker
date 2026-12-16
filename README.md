@@ -26,6 +26,7 @@ It also shows:
 - **Card check.** Misspelled names, banned cards, average mana value, and Game Changers Scryfall knows about that aren't in the built-in list yet.
 - **A rough speed estimate.** The turn the deck can threaten a win, shown against each bracket's expected game length (about 9, 8, 7 and 5 turns).
 - **Combo odds.** From 5,000 simulated shuffles, the chance that a known combo is in hand by turns 3, 4, 5, 6 and 8. Each tutor counts as one missing piece. Mana is not modeled.
+- **Refine with AI.** Fill in the blanks (target bracket, main goal, budget, how many swaps, cards to keep) and the checker writes a detailed prompt with your list and its findings. One button copies it and opens Gemini; the other just copies it for any AI chat. The site itself sends nothing to an AI.
 - **Links.** Your commander's EDHREC page and EDHREC combo page, Commander Spellbook's "Find my combos", and Scryfall's Game Changers search.
 - **Copy for ManaBox.** ManaBox has no web link that opens a deck, so this button copies a plain list. In ManaBox, open Decks, create a deck and choose Import to paste it.
 
@@ -62,6 +63,7 @@ js/data.js          bracket rules, Game Changers, combos, card lists
 js/config.js        site settings (Spellbook proxy address)
 js/engine.js        parsing, bracket rules, speed estimate, combo simulation, cuts and suggestion filter (no DOM)
 js/services.js      Scryfall, Commander Spellbook and EDHREC calls
+js/prompt.js        Builds the "Refine with AI" prompt
 js/app.js           page wiring
 tests/              node:test tests
 worker/             Commander Spellbook proxy (Cloudflare Worker)
@@ -81,6 +83,7 @@ GitHub Pages is free for public repositories. While the repository is private, C
 - Without the Spellbook proxy, the checker only finds combos on its built-in list.
 - Tutors, fast mana, ramp, extra turns and mass land denial come from built-in lists, so a card missing from them isn't counted.
 - EDHREC's data is not an official API and may change. EDHREC still names its bracket pages after the old brackets (exhibition, core, upgraded, optimized, cEDH), so suggestions use the closest match.
+- The AI prompt asks for real, legal cards within the bracket, but AI chats still get cards and rules wrong. Paste the list it returns back into the checker to verify it.
 - The speed estimate is a heuristic based on known fast mana, ramp, tutors and combos. It does not play out games.
 - When Scryfall can't be reached, the banned-card warning uses a built-in list that may lag behind the official one.
 
