@@ -77,6 +77,9 @@ async function run() {
   analyze();
   if (!picked) { target = last.bracket; renderTune(); }
   $('status').textContent = status.join(' ');
+  $('announce').textContent = 'Result: Bracket ' + last.bracket + ', ' + BR[last.bracket - 1].name + '.';
+  // On phones the result is below the list, so bring it into view after a check the user asked for.
+  if (id > 1 && matchMedia('(max-width: 900px)').matches) { $('deck').blur(); $('verdict').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('verdict').focus({ preventScroll: true }); }
   loadRecs();
 }
 
@@ -121,7 +124,7 @@ function render(L) {
   }).join('');
 
   const pct = t => ((10 - t) / 7) * 100;
-  $('speed').innerHTML = '<div class="track"></div>' + [[9, 'B1'], [8, 'B2'], [7, 'B3'], [5, 'B4']].map(([t, l]) => `<div class="mk" style="left:${pct(t)}%">${l} · T${t}</div>`).join('') + `<div class="you" style="left:${pct(L.winTurn)}%" title="This deck"></div>`;
+  $('speed').innerHTML = '<div class="track"></div>' + [[9, 'B1'], [8, 'B2'], [7, 'B3'], [5, 'B4']].map(([t, l]) => `<div class="mk" style="left:${pct(t)}%">${l}\nturn ${t}</div>`).join('') + `<div class="you" style="left:${pct(L.winTurn)}%" title="This deck"></div>`;
   $('speedTxt').innerHTML = `This checker's guess: the deck can threaten a win around <strong>turn ${L.winTurn}</strong>.` + (L.avgMV != null ? ` Average mana value (not counting lands): ${L.avgMV}.` : '');
   $('odds').innerHTML = L.odds ? L.odds.map(o => `<div class="r"><span>By turn ${o.t}</span><div class="t"><i style="width:${(o.p * 100).toFixed(1)}%"></i></div><strong>${Math.round(o.p * 100)}%</strong></div>`).join('') : '<p class="empty">No two-card combo, so no combo odds to show.</p>';
 
@@ -129,10 +132,10 @@ function render(L) {
   $('other').innerHTML = grp(`Fast mana (${L.fast.length})`, L.fast) + grp(`Ramp (${L.ramp.length})`, L.ramp) + grp(`Tutors (${L.tutors.length})`, L.tutors)
     + (L.extra.length ? grp(`Extra turns (${L.extra.length})`, L.extra) : '') + (L.mld.length ? grp(`Mass land denial (${L.mld.length})`, L.mld) : '');
 
-  const sa = L.salt, lv = ['#7d9c6f', '#c9a227', '#e07b39', '#d2304a', '#8e1b3a'];
+  const sa = L.salt, lv = ['#5a7a4d', '#8a6d10', '#b5531c', '#d2304a', '#8e1b3a'];
   $('saltCard').classList.toggle('hide', !(sa && sa.rated));
   if (sa && sa.rated) {
-  $('saltNum').textContent = sa.total; $('saltNum').style.color = lv[sa.level - 1];
+  $('saltNum').textContent = sa.total;
   $('saltName').textContent = sa.name;
   $('saltTxt').textContent = sa.txt + (L.total && L.total < 90 ? ` This list has only ${L.total} cards, so a full deck would likely score higher.` : '');
   $('saltBar').innerHTML = E.SALT_LEVELS.map((l, i) => `<div style="background:${lv[i]}" class="${i + 1 == sa.level ? 'on' : ''}"><span>${esc(l.name)}</span></div>`).join('');
@@ -151,7 +154,12 @@ function render(L) {
 
 function renderTune() {
   const L = last;
-  $('targets').innerHTML = BR.map(x => `<button data-b="${x.n}" class="${x.n == target ? 'on' : ''}" style="${x.n == target ? 'background:' + x.c : ''}" aria-pressed="${x.n == target}">${x.n} · ${x.name}</button>`).join('');
+  // Update the buttons in place so keyboard focus stays on the one just pressed.
+  if (!$('targets').children.length) $('targets').innerHTML = BR.map(x => `<button data-b="${x.n}">${x.n} · ${x.name}</button>`).join('');
+  [...$('targets').children].forEach(btn => {
+    const on = +btn.dataset.b == target;
+    btn.classList.toggle('on', on); btn.style.background = on ? BR[target - 1].c : ''; btn.setAttribute('aria-pressed', on);
+  });
   const cuts = E.cutsFor(L, target);
   $('cuts').innerHTML = target > L.bracket ? `<p class="empty">The deck already fits Bracket ${target}. Nothing needs to go.</p>`
     : cuts.length ? cuts.map(c => `<div class="cut"><b>${c.n == c.cards.length ? 'Cut' : 'Cut ' + c.n + ' of'}: ${esc(c.cards.join(', '))}</b>${esc(c.why)}</div>`).join('')
