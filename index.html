@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cards.scryfall.io; connect-src 'self' https://api.scryfall.com https://json.edhrec.com https://mtg-bracket-checker-proxy.mtg-bracket-checker-proxy.workers.dev http://localhost:8787; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>MTG Bracket Checker</title>
 <meta name="description" content="Check a Commander (EDH) decklist against the December 2026 Commander Brackets: Game Changers, two-card combos, extra turns, mass land denial, tutors and fast mana.">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=dev">
 </head>
 <body>
 <header><div class="in">
@@ -127,16 +128,16 @@ Suggest
 <p><a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026">Read the announcement</a> · <a href="https://magic.wizards.com/en/formats/commander#brackets">Commander format page</a></p>
 </details>
 
-<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>, suggestions and salt scores from <a href="https://edhrec.com">EDHREC</a>. Your list is sent to Scryfall and Commander Spellbook to check it. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
+<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>, suggestions and salt scores from <a href="https://edhrec.com">EDHREC</a>. Privacy: your list is sent to Scryfall and, through this site's Cloudflare proxy, to Commander Spellbook. Your commander's name is sent to EDHREC. Your list is saved only in this browser. No accounts, ads or tracking. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
 </main>
 
-<script src="js/config.js"></script>
-<script src="js/data.js"></script>
-<script src="js/salt.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/services.js"></script>
-<script src="js/prompt.js"></script>
-<script src="js/share.js"></script>
-<script src="js/app.js"></script>
+<script src="js/config.js?v=dev"></script>
+<script src="js/data.js?v=dev"></script>
+<script src="js/salt.js?v=dev"></script>
+<script src="js/engine.js?v=dev"></script>
+<script src="js/services.js?v=dev"></script>
+<script src="js/prompt.js?v=dev"></script>
+<script src="js/share.js?v=dev"></script>
+<script src="js/app.js?v=dev"></script>
 </body>
 </html>

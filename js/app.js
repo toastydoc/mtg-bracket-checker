@@ -3,11 +3,13 @@
 const { BR, GCC, GC } = window.BracketData;
 const E = window.BracketEngine, S = window.BracketServices, P = window.BracketPrompt, Sh = window.BracketShare;
 const $ = id => document.getElementById(id);
+window.addEventListener('error', () => { const st = $('status'); if (st) st.textContent = 'Something went wrong. Reload the page to try again.'; });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const STORE = 'mtgbc';
 let proxy = (window.BracketConfig || {}).spellbookProxy || '';
-try { proxy = localStorage.getItem('mtgbc-proxy') || proxy; } catch (e) {}
+// A developer override for testing a local proxy; only https or localhost addresses are used.
+try { const o = localStorage.getItem('mtgbc-proxy') || ''; if (/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(o)) proxy = o; } catch (e) {}
 
 const SAMPLE = `Commander
 1 Atraxa, Praetors' Voice
@@ -46,10 +48,11 @@ const cardInfo = new Map();   // Scryfall data, kept across checks
 let last = null, sb = null, sfOk = false, sbNote = '', run_id = 0, target = null, picked = false;
 const recCache = new Map();
 
-function analyze() {
+function analyze(quick) {
   last = E.analyze($('deck').value, {
     commander: $('cmd').value, themeFirst: $('theme1').checked,
     cardInfo: sfOk ? cardInfo : undefined, extraCombos: sb ? sb.included : undefined,
+    runs: quick === true ? 0 : 2000,   // skip combo odds on the instant first pass
   });
   if (target == null) target = last.bracket;
   render(last);
@@ -58,7 +61,8 @@ function analyze() {
 async function run() {
   const id = ++run_id;
   sb = null; sfOk = false; sbNote = ''; target = null; picked = false;
-  analyze();
+  showResults(true);
+  analyze(true);
   const status = [];
   $('status').textContent = 'Checking cards on Scryfall' + (proxy ? ' and combos on Commander Spellbook' : '') + '…';
 
@@ -68,10 +72,14 @@ async function run() {
       .then(r => { r.info.forEach((v, k) => cardInfo.set(k, v)); return true; }),
     proxy ? S.spellbookCombos(last, proxy) : Promise.resolve(null),
   ];
-  const [sf, sbr] = await Promise.allSettled(jobs);
+  // Show Scryfall's results as soon as they arrive; the combo service can be slower.
+  const [sf] = await Promise.allSettled([jobs[0]]);
   if (id != run_id) return;
   sfOk = sf.status == 'fulfilled';
   if (!sfOk) status.push('Scryfall could not be reached, so card names and mana values were not checked.');
+  if (proxy) { analyze(true); $('status').textContent = [...status, 'Checking combos on Commander Spellbook…'].join(' '); }
+  const [sbr] = await Promise.allSettled([jobs[1]]);
+  if (id != run_id) return;
   if (sbr.status == 'fulfilled' && sbr.value) { sb = sbr.value; sbNote = 'Checked against Commander Spellbook and the built-in list.'; }
   else if (proxy) { status.push('Commander Spellbook could not be reached; using the built-in combo list.'); sbNote = ''; }
   analyze();
@@ -260,8 +268,17 @@ $('deck').addEventListener('input', () => { clearTimeout(timer); timer = setTime
 $('cmd').addEventListener('change', save);
 $('go').onclick = run;
 $('theme1').onchange = analyze;
+function showResults(on) {
+  ['.grid', '#tune', '#ai', '.row.share'].forEach(q => document.querySelector(q).classList.toggle('hide', !on));
+}
 $('clear').onclick = () => {
-  $('deck').value = ''; $('cmd').value = '';
+  run_id++;   // drop any check still running
+  $('deck').value = ''; $('cmd').value = ''; $('theme1').checked = false;
+  $('bNum').textContent = '–'; $('bNum').style.color = ''; $('bName').textContent = 'Paste a list to begin'; $('bSub').textContent = '';
+  ['reasons', 'adv', 'countWarn', 'status', 'announce'].forEach(id => { $(id).innerHTML = ''; });
+  $('advWrap').classList.add('hide'); showResults(false);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  $('deck').focus();
   $('sampleNote').textContent = 'Paste your list, one card per line.';
   try { localStorage.removeItem(STORE); } catch (e) {}
 };

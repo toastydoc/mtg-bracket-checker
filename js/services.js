@@ -9,6 +9,8 @@
 const E = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : root.BracketEngine;
 const front = n => String(n).split(/\s*\/{1,2}\s*/)[0].trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Give up on a slow service instead of leaving the page waiting forever.
+const timeout = ms => (typeof AbortSignal != 'undefined' && AbortSignal.timeout) ? { signal: AbortSignal.timeout(ms) } : {};
 
 /** Look up names on Scryfall (75 per request, 100 ms apart as Scryfall asks). */
 async function scryfallLookup(names, { fetchFn = fetch, wait = sleep } = {}) {
@@ -17,7 +19,7 @@ async function scryfallLookup(names, { fetchFn = fetch, wait = sleep } = {}) {
   for (let i = 0; i < uniq.length; i += 75) {
     if (i) await wait(100);
     const res = await fetchFn('https://api.scryfall.com/cards/collection', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, ...timeout(10000),
       body: JSON.stringify({ identifiers: uniq.slice(i, i + 75).map(name => ({ name })) }),
     });
     if (!res.ok) throw new Error('Scryfall answered ' + res.status);
@@ -59,7 +61,7 @@ async function spellbookCombos(result, proxyUrl, { fetchFn = fetch } = {}) {
     main: result.all.filter(c => !cm.has(E.norm(c.name))).map(c => ({ card: front(c.name), quantity: c.q })),
   };
   const res = await fetchFn(proxyUrl.replace(/\/+$/, '') + '/find-my-combos', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...timeout(12000),
   });
   if (!res.ok) throw new Error('Commander Spellbook answered ' + res.status);
   return parseSpellbook(await res.json());
@@ -92,7 +94,7 @@ async function edhrecCards(commanders, bracket, { fetchFn = fetch } = {}) {
   const base = 'https://json.edhrec.com/pages/commanders/' + slug;
   for (const url of [`${base}/${EDHREC_THEME[bracket]}.json`, base + '.json']) {
     try {
-      const res = await fetchFn(url);
+      const res = await fetchFn(url, timeout(10000));
       if (res.ok) { const cards = parseEdhrec(await res.json()); if (cards.length) return { cards, url, bracketPage: url != base + '.json' }; }
     } catch (e) { /* try the next page */ }
   }
