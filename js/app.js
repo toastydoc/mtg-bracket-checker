@@ -139,7 +139,7 @@ function render(L) {
   $('speedTxt').innerHTML = `This checker's guess: the deck can threaten a win around <strong>turn ${L.winTurn}</strong>.` + (L.avgMV != null ? ` Average mana value (not counting lands): ${L.avgMV}.` : '');
   $('odds').innerHTML = L.odds ? L.odds.map(o => `<div class="r"><span>By turn ${o.t}</span><div class="t"><i style="width:${(o.p * 100).toFixed(1)}%"></i></div><strong>${Math.round(o.p * 100)}%</strong></div>`).join('') : '<p class="empty">No two-card combo, so no combo odds to show.</p>';
 
-  const grp = (t, a) => `<li><span>${t}</span><em>${a.length ? esc(a.join(', ')) : 'none'}</em></li>`;
+  const grp = (t, a) => `<li><span>${t}</span><em>${a.length ? cardList(a, ', ') : 'none'}</em></li>`;
   $('other').innerHTML = grp(`Fast mana (${L.fast.length})`, L.fast) + grp(`Ramp (${L.ramp.length})`, L.ramp) + grp(`Tutors (${L.tutors.length})`, L.tutors)
     + (L.extra.length ? grp(`Extra turns (${L.extra.length})`, L.extra) : '') + (L.mld.length ? grp(`Mass land denial (${L.mld.length})`, L.mld) : '');
 
