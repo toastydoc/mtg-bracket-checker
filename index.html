@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTG Bracket Checker</title>
 <meta name="description" content="Check a Commander (EDH) decklist against the December 2026 Commander Brackets: Game Changers, two-card combos, extra turns, mass land denial, tutors and fast mana.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header><div class="in">
 <h1>MTG Bracket Checker</h1>
 <p>Paste a Commander decklist. The checker rates the deck against the Commander Brackets as updated on December 14, 2026.</p>
-<div class="pips"><i style="background:#f4ecc8"></i><i style="background:#3a78d6"></i><i style="background:#2b2433;border:1px solid #887"></i><i style="background:#d2304a"></i><i style="background:#2f9e7a"></i></div>
 </div></header>
 
 <main>
@@ -33,8 +30,8 @@
 
 <div class="card verdict" aria-live="polite">
 <div class="big"><div class="num" id="bNum">–</div><div><h2 id="bName">Paste a list to begin</h2><div class="note" id="bSub"></div></div></div>
-<div class="ladder" id="ladder"></div>
 <ul class="reasons" id="reasons"></ul>
+<div id="advWrap" class="hide"><h4>Worth mentioning</h4><ul class="reasons" id="adv"></ul></div>
 <div id="countWarn"></div>
 <p class="note" id="status" role="status"></p>
 </div>
@@ -43,23 +40,26 @@
 <section class="grid">
 <div class="card"><h3>Game Changers <small id="gcN"></small></h3><ul class="cl" id="gc"></ul></div>
 <div class="card"><h3>Two-card combos <small id="coN"></small></h3><ul class="cl" id="combos"></ul><p class="note" id="comboSrc">Checked against a built-in list of well-known combos.</p>
+<details id="moreCombos" class="hide"><summary>More combo info</summary>
 <div id="bigWrap" class="hide"><h4>Combos needing more pieces</h4><ul class="cl" id="bigCombos"></ul></div>
-<div id="almostWrap" class="hide"><h4>One card away</h4><ul class="cl" id="almost"></ul></div></div>
-<div class="card"><h3>Speed estimate</h3>
+<div id="almostWrap" class="hide"><h4>One card away</h4><ul class="cl" id="almost"></ul></div>
+</details></div>
+<div class="card"><h3>Speed <small>estimate</small></h3>
 <div class="speed" id="speed"></div>
 <p id="speedTxt"></p>
+<ul class="cl" id="other"></ul>
+<details><summary>Combo odds and how this is worked out</summary>
 <div class="meter" id="odds"></div>
-<p class="note">The bar shows roughly how many turns of setup each bracket expects before someone loses (9, 8, 7, 5; Bracket 5 has none). The odds are from 5,000 shuffled draws: the chance that a known combo is in hand by that turn, with any tutor counting as a missing piece. Mana is not counted.</p>
+<p class="note">The bar marks how many turns of setup each bracket expects before someone loses (9, 8, 7 and 5; Bracket 5 has no target). The deck's marker is this checker's guess from its fast mana, ramp, tutors, combos and curve, not an official rule. The odds come from shuffling the deck thousands of times: the chance both pieces of a known combo are in hand by that turn, counting tutors that can find any card. Mana is not counted.</p>
+</details>
 </div>
 <div class="card" id="saltCard"><h3>Salt <small>EDHREC</small></h3>
 <div class="saltTop"><div class="saltNum" id="saltNum">–</div><div><b id="saltName"></b><div class="note" id="saltTxt"></div></div></div>
 <div class="saltBar" id="saltBar" aria-hidden="true"></div>
 <h4>High Salt Cards <small id="saltN"></small></h4>
 <ul class="cl" id="saltCards"></ul>
-<p class="note">Scores come from EDHREC's community survey: 0 means nobody minds a card, 4 means everyone hates playing against it. The deck's salt adds up every card's score; most casual decks land between 20 and 45. <a href="https://edhrec.com/top/salt" target="_blank" rel="noopener">EDHREC's saltiest cards</a></p>
+<p class="note">From EDHREC's player survey: each card scores 0 (nobody minds) to 4 (everyone hates it), and the deck's score adds them up. Most casual decks land between 20 and 45.</p>
 </div>
-<div class="card"><h3>Other bracket signals</h3><ul class="cl" id="other"></ul></div>
-<div class="card"><h3>Card check <small>Scryfall</small></h3><ul class="cl" id="check"><li class="empty">Checking cards…</li></ul></div>
 </section>
 
 <section class="card" id="tune">
@@ -67,15 +67,15 @@
 <div class="targets" role="group" aria-label="Target bracket" id="targets"></div>
 <div class="tune">
 <div><h4>Cards to cut</h4><div id="cuts"></div></div>
-<div><h4>Cards to consider <small id="recSrc"></small></h4><div id="recs"><p class="empty">Add a commander to get suggestions from EDHREC.</p></div></div>
+<div><h4>Cards to consider <small id="recSrc"></small></h4><div id="recs"><p class="empty">Add a commander to get suggestions from EDHREC.</p></div><p class="links" id="links"></p></div>
 </div>
 </section>
 
 <section class="card" id="ai">
 <h3>Refine this deck with AI</h3>
-<p class="note">Fill in the blanks, and the checker writes a detailed prompt with your list and its results. Paste it into Gemini or any AI chat. Nothing is sent anywhere until you paste it.</p>
+<p class="note">Fill in the blanks, and the checker writes a detailed prompt with your list and its results. Paste it into Gemini or any AI chat. Nothing is sent anywhere until you paste it. To aim for another bracket, pick it under Tune above.</p>
 <p class="madlib">Help me turn this into a
-<select id="aiTarget" aria-label="Target bracket"></select> deck.
+<strong id="aiTarget"></strong> deck.
 Mainly I want to
 <select id="aiGoal" aria-label="Main goal">
 <option value="overall">tighten it up overall</option>
@@ -109,12 +109,6 @@ Suggest
 <p class="note">Changing a blank above rewrites the prompt, so make your own edits last.</p>
 </details>
 <p class="note">AI can get cards and rules wrong. When it gives you a new list, paste it back in here and check it.</p>
-</section>
-
-<section class="card">
-<h3>Deck links</h3>
-<div class="links" id="links"></div>
-<p class="note">ManaBox has no web link that opens a deck. Copy the list, then in ManaBox open Decks, create a deck and choose Import to paste it.</p>
 </section>
 
 <details class="card"><summary>The bracket rules this checker uses</summary>

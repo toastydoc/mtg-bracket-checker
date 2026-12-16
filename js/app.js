@@ -43,7 +43,7 @@ Deck
 6 Swamp`;
 
 const cardInfo = new Map();   // Scryfall data, kept across checks
-let last = null, sb = null, sfOk = false, sbNote = '', run_id = 0, target = null, picked = false, aiPicked = false;
+let last = null, sb = null, sfOk = false, sbNote = '', run_id = 0, target = null, picked = false;
 const recCache = new Map();
 
 function analyze() {
@@ -57,7 +57,7 @@ function analyze() {
 
 async function run() {
   const id = ++run_id;
-  sb = null; sfOk = false; sbNote = ''; target = null; picked = false; aiPicked = false;
+  sb = null; sfOk = false; sbNote = ''; target = null; picked = false;
   analyze();
   const status = [];
   $('status').textContent = 'Checking cards on Scryfall' + (proxy ? ' and combos on Commander Spellbook' : '') + '…';
@@ -85,9 +85,12 @@ function render(L) {
   $('bNum').textContent = L.bracket; $('bNum').style.color = b.c;
   $('bName').textContent = 'Bracket ' + L.bracket + ': ' + b.name;
   $('bSub').textContent = b.txt;
-  $('ladder').innerHTML = BR.map(x => `<div class="${x.n == L.bracket ? 'hit' : ''}" style="${x.n == L.bracket ? 'background:' + x.c : ''}"><b>${x.n}</b><span>${x.name}</span></div>`).join('');
-  const rs = L.reasons.length ? L.reasons : [{ b: L.bracket, t: 'No restricted cards found.' }];
-  $('reasons').innerHTML = rs.map(r => `<li><span class="tag" style="background:${BR[r.b - 1].c}">B${r.b}</span><span>${esc(r.t)}</span></li>`).join('');
+  // Deciding reasons first; estimates and notes that don't change the bracket go under "Worth mentioning".
+  const tagLi = r => `<li><span class="tag" style="background:${BR[r.b - 1].c}">B${r.b}</span><span>${esc(r.t)}</span></li>`;
+  const main = L.reasons.filter(r => !r.adv), adv = L.reasons.filter(r => r.adv);
+  $('reasons').innerHTML = (main.length ? main : [{ b: L.bracket, t: 'No Game Changers, two-card combos or other limited cards found.' }]).map(tagLi).join('');
+  $('advWrap').classList.toggle('hide', !adv.length);
+  $('adv').innerHTML = adv.map(tagLi).join('');
 
   const w = [];
   if (L.total && L.total != 100) w.push(`The list has ${L.total} cards including commanders; a Commander deck has 100.`);
@@ -99,13 +102,14 @@ function render(L) {
   const thumb = n => { const ci = cardInfo.get(E.norm(n)); return ci && safeUrl(ci.img) ? `<img src="${esc(ci.img)}" alt="" loading="lazy">` : ''; };
   const cardLink = n => { const ci = cardInfo.get(E.norm(n)); const u = ci && safeUrl(ci.uri); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n); };
   $('gcN').textContent = L.gcs.length + ' of ' + Object.keys(GC).length;
-  $('gc').innerHTML = L.gcs.length ? L.gcs.map(g => `<li><span class="nm">${thumb(g.n)}${cardLink(g.n)}</span><em>${g.cat.split('').map(c => GCC[c]).join(', ')}</em></li>`).join('') : '<li class="empty">None</li>';
+  $('gc').innerHTML = L.gcs.length ? L.gcs.map(g => `<li><span class="nm">${thumb(g.n)}${cardLink(g.n)}</span><em>${g.cat == '?' ? 'Game Changer (per Scryfall)' : g.cat.split('').map(c => GCC[c]).join(', ')}</em></li>`).join('') : '<li class="empty">None</li>';
 
   $('coN').textContent = L.combos.length || '';
   const comboLink = (text, id) => id ? `<a href="https://commanderspellbook.com/combo/${encodeURIComponent(id)}/" target="_blank" rel="noopener">${text}</a>` : text;
   $('combos').innerHTML = L.combos.length ? L.combos.map(c => `<li><span>${comboLink(esc(c[0]) + ' + ' + esc(c[1]), c[3])}</span><em>${esc(c[2])}</em></li>`).join('') : '<li class="empty">No two-card combos found</li>';
   $('comboSrc').textContent = sbNote || (proxy ? 'Checked against a built-in list of well-known combos.' : 'Checked against a built-in list of well-known combos. Set up the Commander Spellbook proxy for a complete check.');
-  const big = L.bigCombos.slice(0, 12);
+  const big = L.bigCombos.slice(0, 12), almostN = sb ? Math.min(8, sb.almost.length) : 0;
+  $('moreCombos').classList.toggle('hide', !big.length && !almostN);
   $('bigWrap').classList.toggle('hide', !big.length);
   $('bigCombos').innerHTML = big.map(c => `<li><span>${comboLink(esc([...c.cards, ...c.requires].join(' + ')), c.id)}</span><em>${esc(c.produces.slice(0, 2).join(', '))}</em></li>`).join('');
   const inDeck = new Set(L.all.map(c => E.norm(c.name)));
@@ -118,11 +122,12 @@ function render(L) {
 
   const pct = t => ((10 - t) / 7) * 100;
   $('speed').innerHTML = '<div class="track"></div>' + [[9, 'B1'], [8, 'B2'], [7, 'B3'], [5, 'B4']].map(([t, l]) => `<div class="mk" style="left:${pct(t)}%">${l} · T${t}</div>`).join('') + `<div class="you" style="left:${pct(L.winTurn)}%" title="This deck"></div>`;
-  $('speedTxt').innerHTML = `Rough estimate: this deck can threaten a win around <strong>turn ${L.winTurn}</strong>, based on ${L.fast.length} fast mana, ${L.ramp.length} known ramp pieces, ${L.tutors.length} tutors, ${L.combos.length} two-card combos` + (L.avgMV != null ? ` and an average mana value of ${L.avgMV}.` : '.');
+  $('speedTxt').innerHTML = `This checker's guess: the deck can threaten a win around <strong>turn ${L.winTurn}</strong>.` + (L.avgMV != null ? ` Average mana value (not counting lands): ${L.avgMV}.` : '');
   $('odds').innerHTML = L.odds ? L.odds.map(o => `<div class="r"><span>By turn ${o.t}</span><div class="t"><i style="width:${(o.p * 100).toFixed(1)}%"></i></div><strong>${Math.round(o.p * 100)}%</strong></div>`).join('') : '<p class="empty">No two-card combo, so no combo odds to show.</p>';
 
   const grp = (t, a) => `<li><span>${t}</span><em>${a.length ? esc(a.join(', ')) : 'none'}</em></li>`;
-  $('other').innerHTML = grp(`Extra turns (${L.extra.length})`, L.extra) + grp(`Mass land denial (${L.mld.length})`, L.mld) + grp(`Tutors (${L.tutors.length})`, L.tutors) + grp(`Fast mana (${L.fast.length})`, L.fast) + grp(`Known ramp (${L.ramp.length})`, L.ramp);
+  $('other').innerHTML = grp(`Fast mana (${L.fast.length})`, L.fast) + grp(`Ramp (${L.ramp.length})`, L.ramp) + grp(`Tutors (${L.tutors.length})`, L.tutors)
+    + (L.extra.length ? grp(`Extra turns (${L.extra.length})`, L.extra) : '') + (L.mld.length ? grp(`Mass land denial (${L.mld.length})`, L.mld) : '');
 
   const sa = L.salt, lv = ['#7d9c6f', '#c9a227', '#e07b39', '#d2304a', '#8e1b3a'];
   $('saltCard').classList.toggle('hide', !(sa && sa.rated));
@@ -137,30 +142,11 @@ function render(L) {
     : '<li class="empty">No cards scoring 1 or more</li>';
   }
 
-  if (sfOk) {
-    const sfGC = L.gcs.filter(g => g.cat == '?').map(g => g.n);
-    $('check').innerHTML = `<li><span>Average mana value (nonland)</span><em>${L.avgMV ?? '–'}</em></li>`
-      + grp(`Names not found (${L.unknown.length})`, L.unknown)
-      + grp(`Banned in Commander (${L.banned.length})`, L.banned)
-      + grp(`Game Changers on Scryfall, not in the built-in list (${sfGC.length})`, sfGC);
-  } else if ($('status').textContent.includes('Scryfall could not')) $('check').innerHTML = '<li class="empty">Scryfall could not be reached.</li>';
-
   renderTune();
 
-  const links = [];
-  if (L.commanders.length) {
-    const slug = E.edhrecSlug(L.commanders);
-    links.push([`https://edhrec.com/commanders/${slug}`, 'EDHREC commander page']);
-    links.push([`https://edhrec.com/combos/${slug}`, 'EDHREC combos for this commander']);
-  }
-  links.push(['https://commanderspellbook.com/find-my-combos/', 'Commander Spellbook: find my combos']);
-  links.push(['https://scryfall.com/search?q=is%3Agamechanger', 'All Game Changers on Scryfall']);
-  links.push(['https://manabox.app/', 'ManaBox']);
-  $('links').innerHTML = links.map(([u, t]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('') + '<button id="copyMB">Copy list for ManaBox / Spellbook</button><span id="copyMsg" class="note"></span>';
-  $('copyMB').onclick = async () => {
-    try { await navigator.clipboard.writeText(E.exportList(L)); $('copyMsg').textContent = 'Copied.'; }
-    catch (e) { $('copyMsg').textContent = 'Copy was blocked; select the list above and copy it.'; }
-  };
+  // EDHREC pages for this commander, shown under the suggestions.
+  const slug = L.commanders.length ? E.edhrecSlug(L.commanders) : '';
+  $('links').innerHTML = slug ? `<a href="https://edhrec.com/commanders/${esc(slug)}" target="_blank" rel="noopener">EDHREC commander page</a><a href="https://edhrec.com/combos/${esc(slug)}" target="_blank" rel="noopener">EDHREC combos</a>` : '';
 }
 
 function renderTune() {
@@ -170,22 +156,20 @@ function renderTune() {
   $('cuts').innerHTML = target > L.bracket ? `<p class="empty">The deck already fits Bracket ${target}. Nothing needs to go.</p>`
     : cuts.length ? cuts.map(c => `<div class="cut"><b>${c.n == c.cards.length ? 'Cut' : 'Cut ' + c.n + ' of'}: ${esc(c.cards.join(', '))}</b>${esc(c.why)}</div>`).join('')
     : `<p class="empty">Nothing to cut: the deck fits Bracket ${target}.</p>`;
-  if (!aiPicked) $('aiTarget').value = target;
+  $('aiTarget').textContent = 'Bracket ' + target + ' · ' + BR[target - 1].name;
   renderPrompt();
 }
 
 // "Refine with AI": builds a prompt for the user to paste into an AI chat. Nothing is sent from here.
-$('aiTarget').innerHTML = BR.map(x => `<option value="${x.n}">Bracket ${x.n} · ${x.name}</option>`).join('');
 function renderPrompt() {
   if (!last) return;
   $('aiPrompt').value = P.buildPrompt(last, {
-    target: +$('aiTarget').value || last.bracket, goal: $('aiGoal').value, budget: $('aiBudget').value,
+    target: target || last.bracket, goal: $('aiGoal').value, budget: $('aiBudget').value,
     swaps: +$('aiSwaps').value, keep: $('aiKeep').value, notes: $('aiNotes').value,
   });
 }
 ['aiGoal', 'aiBudget', 'aiSwaps'].forEach(id => $(id).addEventListener('change', renderPrompt));
 ['aiKeep', 'aiNotes'].forEach(id => $(id).addEventListener('input', renderPrompt));
-$('aiTarget').addEventListener('change', () => { aiPicked = true; renderPrompt(); });
 async function copyPrompt() {
   const text = $('aiPrompt').value;
   try { await navigator.clipboard.writeText(text); return true; }
