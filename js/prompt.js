@@ -11,7 +11,7 @@ const GOALS = {
   interaction: 'add better removal and interaction, so I can answer threats and protect my plan',
   theme: 'lean harder into the commander\'s theme and make the deck feel more focused',
   speed: 'make the deck faster and more efficient, without going past the target bracket',
-  fun: 'make games more fun for the whole table: fewer feel-bad cards, more interesting plays',
+  fun: 'make games more fun for the whole table: lower the deck\'s salt, with fewer feel-bad cards and more interesting plays',
 };
 const BUDGETS = {
   any: 'Price doesn\'t matter.',
@@ -51,6 +51,7 @@ function buildPrompt(L, o = {}) {
     `- Mass land denial: ${list(L.mld)}`,
     `- Tutors: ${list(L.tutors)}`,
     `- Fast mana: ${list(L.fast)}`,
+    L.salt && L.salt.rated ? `- Salt (EDHREC survey, all cards added up): ${L.salt.total}, rated ${L.salt.name}. Saltiest cards: ${list(L.salt.high.slice(0, 8).map(c => `${c.n} (${c.s.toFixed(1)})`))}` : null,
     L.avgMV != null ? `- Average mana value of nonland cards: ${L.avgMV}` : null,
     L.banned.length ? `- Banned in Commander (must go): ${L.banned.join(', ')}` : null,
     '',

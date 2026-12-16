@@ -77,3 +77,11 @@ ul.cl li img{width:32px;border-radius:3px;flex:none}
 .madlib select:focus-visible,#ai select:focus-visible{outline:3px solid var(--b3);outline-offset:2px}
 #aiPrompt{min-height:260px;font:13px/1.45 ui-monospace,Consolas,monospace;margin-top:8px}
 #ai details summary{cursor:pointer;font-weight:600;margin-top:12px}
+.saltTop{display:flex;align-items:center;gap:14px}
+.saltNum{font:700 40px/1 Cinzel,serif;min-width:72px}
+.saltBar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:12px 0 4px}
+.saltBar div{height:26px;border-radius:6px;opacity:.28;display:flex;align-items:center;justify-content:center}
+.saltBar div.on{opacity:1}
+.saltBar span{font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+ul.cl em.salt{align-self:center;flex:none;color:#fff;font-style:normal;font-weight:700;border-radius:6px;padding:1px 7px;font-size:13px}
+@media(max-width:500px){.saltBar div:not(.on) span{display:none}}

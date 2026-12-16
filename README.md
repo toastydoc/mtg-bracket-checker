@@ -6,7 +6,7 @@ It's a static site: plain HTML, CSS and JavaScript, with no build step. It uses 
 
 - **[Scryfall](https://scryfall.com/docs/api)** checks every card name and supplies mana values, card images, bans and Scryfall's own Game Changer flag.
 - **[Commander Spellbook](https://commanderspellbook.com)** finds every known combo in the deck, plus combos one card away. This needs a small proxy (see below).
-- **[EDHREC](https://edhrec.com)** suggests popular cards for your commander at the bracket you're aiming for.
+- **[EDHREC](https://edhrec.com)** suggests popular cards for your commander at the bracket you're aiming for, and supplies the salt scores (saved in the repo, so checking a deck doesn't call EDHREC for them).
 
 The decklist is sent to Scryfall and, if the proxy is set up, to Commander Spellbook. Only the commander's name goes to EDHREC. If a service can't be reached, the checker falls back to its built-in lists.
 
@@ -23,6 +23,7 @@ The decklist is sent to Scryfall and, if the proxy is set up, to Commander Spell
 It also shows:
 
 - **Tune for a bracket.** Pick a target bracket to see what you'd have to cut to reach it, and EDHREC's popular cards for your commander that still fit its limits alongside your list.
+- **Salt.** Adds up EDHREC's salt score (0 to 4, from its community survey) for every card in the deck, rates the total from Mild to Extra salty, and lists the High Salt Cards (scores of 1 or more). The levels come from EDHREC's average decks for 18 popular commanders: casual and upgraded decks mostly score 20 to 45, cEDH decks 55 to 95.
 - **Card check.** Misspelled names, banned cards, average mana value, and Game Changers Scryfall knows about that aren't in the built-in list yet.
 - **A rough speed estimate.** The turn the deck can threaten a win, shown against each bracket's expected game length (about 9, 8, 7 and 5 turns).
 - **Combo odds.** From 5,000 simulated shuffles, the chance that a known combo is in hand by turns 3, 4, 5, 6 and 8. Each tutor counts as one missing piece. Mana is not modeled.
@@ -64,6 +65,8 @@ js/config.js        site settings (Spellbook proxy address)
 js/engine.js        parsing, bracket rules, speed estimate, combo simulation, cuts and suggestion filter (no DOM)
 js/services.js      Scryfall, Commander Spellbook and EDHREC calls
 js/prompt.js        Builds the "Refine with AI" prompt
+js/salt.js          EDHREC salt scores (generated)
+scripts/update-salt.js  Rebuilds js/salt.js from EDHREC
 js/app.js           page wiring
 tests/              node:test tests
 worker/             Commander Spellbook proxy (Cloudflare Worker)
@@ -73,6 +76,10 @@ worker/             Commander Spellbook proxy (Cloudflare Worker)
 ## Updating for a new bracket announcement
 
 Edit the `GC` list (Game Changers and their categories), `BR` (bracket text) and the other card lists in `js/data.js`. Then update the counts in `tests/engine.test.js` and run `npm test`.
+
+## Updating salt scores
+
+EDHREC's salt survey changes about once a year. To refresh the saved scores, run `node scripts/update-salt.js` (it reads EDHREC's salt pages slowly, about 2 minutes) and commit `js/salt.js`.
 
 ## Deploying to GitHub Pages
 
@@ -84,6 +91,7 @@ GitHub Pages is free for public repositories. While the repository is private, C
 - Tutors, fast mana, ramp, extra turns and mass land denial come from built-in lists, so a card missing from them isn't counted.
 - EDHREC's data is not an official API and may change. EDHREC still names its bracket pages after the old brackets (exhibition, core, upgraded, optimized, cEDH), so suggestions use the closest match.
 - The AI prompt asks for real, legal cards within the bracket, but AI chats still get cards and rules wrong. Paste the list it returns back into the checker to verify it.
+- Salt scores are a snapshot of EDHREC's survey; cards scoring under 0.2 and basic lands are left out. A list shorter than 100 cards scores lower than the full deck would.
 - The speed estimate is a heuristic based on known fast mana, ramp, tutors and combos. It does not play out games.
 - When Scryfall can't be reached, the banned-card warning uses a built-in list that may lag behind the official one.
 

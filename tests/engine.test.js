@@ -109,3 +109,18 @@ test('card lists have no repeats and skip known non-matches', () => {
   assert.ok(!D.RAMP.includes('Lightning Greaves'));
   assert.ok(!D.COMBOS.some(c => c.includes('Squee, Dubious Monarch')));
 });
+
+test('salt adds up unique cards and lists the high-salt ones', () => {
+  const r = deck(['1 Stasis', '1 Armageddon', '1 Sol Ring', '1 Llanowar Elves', '30 Forest']);
+  const S = require('../js/salt.js');
+  const want = Math.round((S['Stasis'] + S['Armageddon'] + S["Atraxa, Praetors' Voice"] + S['Sol Ring'] + S['Llanowar Elves']) * 10) / 10;
+  assert.equal(r.salt.total, want);
+  assert.deepEqual(r.salt.high.slice(0, 2).map(c => c.n), ['Stasis', 'Armageddon']);
+  assert.ok(!r.salt.cards.some(c => c.n === 'Forest'));
+});
+
+test('salt levels follow the total', () => {
+  assert.equal(E.saltOf([]).name, 'Mild');
+  const L = E.SALT_LEVELS;
+  assert.deepEqual(L.map(l => l.name), ['Mild', 'Seasoned', 'Salty', 'Very salty', 'Extra salty']);
+});

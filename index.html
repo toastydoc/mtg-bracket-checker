@@ -51,6 +51,13 @@
 <div class="meter" id="odds"></div>
 <p class="note">The bar shows roughly how many turns of setup each bracket expects before someone loses (9, 8, 7, 5; Bracket 5 has none). The odds are from 5,000 shuffled draws: the chance that a known combo is in hand by that turn, with any tutor counting as a missing piece. Mana is not counted.</p>
 </div>
+<div class="card" id="saltCard"><h3>Salt <small>EDHREC</small></h3>
+<div class="saltTop"><div class="saltNum" id="saltNum">–</div><div><b id="saltName"></b><div class="note" id="saltTxt"></div></div></div>
+<div class="saltBar" id="saltBar" aria-hidden="true"></div>
+<h4>High Salt Cards <small id="saltN"></small></h4>
+<ul class="cl" id="saltCards"></ul>
+<p class="note">Scores come from EDHREC's community survey: 0 means nobody minds a card, 4 means everyone hates playing against it. The deck's salt adds up every card's score; most casual decks land between 20 and 45. <a href="https://edhrec.com/top/salt" target="_blank" rel="noopener">EDHREC's saltiest cards</a></p>
+</div>
 <div class="card"><h3>Other bracket signals</h3><ul class="cl" id="other"></ul></div>
 <div class="card"><h3>Card check <small>Scryfall</small></h3><ul class="cl" id="check"><li class="empty">Checking cards…</li></ul></div>
 </section>
@@ -116,11 +123,12 @@ Suggest
 <p><a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026">Read the announcement</a> · <a href="https://magic.wizards.com/en/formats/commander#brackets">Commander format page</a></p>
 </details>
 
-<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>, suggestions from <a href="https://edhrec.com">EDHREC</a>. Your list is sent to Scryfall and Commander Spellbook to check it. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
+<footer class="note">Unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>, suggestions and salt scores from <a href="https://edhrec.com">EDHREC</a>. Your list is sent to Scryfall and Commander Spellbook to check it. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
 </main>
 
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
+<script src="js/salt.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/services.js"></script>
 <script src="js/prompt.js"></script>

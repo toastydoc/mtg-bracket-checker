@@ -124,6 +124,19 @@ function render(L) {
   const grp = (t, a) => `<li><span>${t}</span><em>${a.length ? esc(a.join(', ')) : 'none'}</em></li>`;
   $('other').innerHTML = grp(`Extra turns (${L.extra.length})`, L.extra) + grp(`Mass land denial (${L.mld.length})`, L.mld) + grp(`Tutors (${L.tutors.length})`, L.tutors) + grp(`Fast mana (${L.fast.length})`, L.fast) + grp(`Known ramp (${L.ramp.length})`, L.ramp);
 
+  const sa = L.salt, lv = ['#7d9c6f', '#c9a227', '#e07b39', '#d2304a', '#8e1b3a'];
+  $('saltCard').classList.toggle('hide', !(sa && sa.rated));
+  if (sa && sa.rated) {
+  $('saltNum').textContent = sa.total; $('saltNum').style.color = lv[sa.level - 1];
+  $('saltName').textContent = sa.name;
+  $('saltTxt').textContent = sa.txt + (L.total && L.total < 90 ? ` This list has only ${L.total} cards, so a full deck would likely score higher.` : '');
+  $('saltBar').innerHTML = E.SALT_LEVELS.map((l, i) => `<div style="background:${lv[i]}" class="${i + 1 == sa.level ? 'on' : ''}"><span>${esc(l.name)}</span></div>`).join('');
+  $('saltN').textContent = sa.high.length ? `(${sa.high.length})` : '';
+  $('saltCards').innerHTML = sa.high.length
+    ? sa.high.map(c => `<li><span class="nm">${thumb(c.n)}${cardLink(c.n)}</span><em class="salt" style="background:${lv[Math.min(4, Math.floor(c.s / 0.75))]}">${c.s.toFixed(2)}</em></li>`).join('')
+    : '<li class="empty">No cards scoring 1 or more</li>';
+  }
+
   if (sfOk) {
     const sfGC = L.gcs.filter(g => g.cat == '?').map(g => g.n);
     $('check').innerHTML = `<li><span>Average mana value (nonland)</span><em>${L.avgMV ?? '–'}</em></li>`

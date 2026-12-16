@@ -13,6 +13,33 @@ function norm(n) {
 }
 
 function mapOf(list) { const m = new Map(); list.forEach(n => m.set(norm(n), n)); return m; }
+// Salt scores from EDHREC (js/salt.js). Missing file means no salt rating, not an error.
+const SALT = ((typeof module !== 'undefined' && module.exports) ? require('./salt.js') : root.BracketSalt) || {};
+const saltMap = new Map(Object.entries(SALT).map(([n, s]) => [norm(n), s]));
+// Levels set from EDHREC average decks: casual brackets mostly score 20-40, cEDH 55-95.
+const SALT_LEVELS = [
+  { max: 30, name: 'Mild', txt: 'Few cards that annoy a table.' },
+  { max: 45, name: 'Seasoned', txt: 'About what a typical casual or upgraded deck carries.' },
+  { max: 60, name: 'Salty', txt: 'More feel-bad cards than most casual tables expect. Worth mentioning before the game.' },
+  { max: 80, name: 'Very salty', txt: 'Plenty of cards people dislike playing against, as in many optimized decks.' },
+  { max: Infinity, name: 'Extra salty', txt: 'cEDH territory. Expect groans at a casual table.' },
+];
+const HIGH_SALT = 1;   // a score of 1 or more puts a card in EDHREC's ~750 saltiest
+
+/** Total salt of the unique cards in a deck, its level, and its saltiest cards. */
+function saltOf(names) {
+  const cards = [], seen = new Set();
+  for (const n of names) {
+    const k = norm(n); if (seen.has(k)) continue; seen.add(k);
+    if (/^(snow-covered )?(plains|island|swamp|mountain|forest|wastes)$/.test(k)) continue;   // basics carry no salt
+    const s = saltMap.get(k); if (s) cards.push({ n, s });
+  }
+  cards.sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
+  const total = Math.round(cards.reduce((t, c) => t + c.s, 0) * 10) / 10;
+  const li = SALT_LEVELS.findIndex(l => total < l.max);
+  return { total, level: li + 1, name: SALT_LEVELS[li].name, txt: SALT_LEVELS[li].txt, high: cards.filter(c => c.s >= HIGH_SALT), cards, rated: saltMap.size > 0 };
+}
+
 const gcMap = mapOf(Object.keys(D.GC)), exMap = mapOf(D.EXTRA), mldMap = mapOf(D.MLD),
   tutMap = mapOf(D.TUTORS), fastMap = mapOf(D.FAST), rampMap = mapOf(D.RAMP), banSet = new Set(D.BANNED.map(norm));
 
@@ -188,7 +215,8 @@ function analyze(text, opts = {}) {
   if (bracket == 2 && !opts.themeFirst && (nT >= 6 || winTurn <= 6)) reasons.push({ b: 3, t: `No Game Changers, but ${nT} tutors and fast mana make it play above Battlecruiser. Mention it before the game.` });
   if (floor == 1 && opts.themeFirst && bracket == 2) reasons.push({ b: 2, t: 'Theme-first was ticked, but the tutors and fast mana fit Battlecruiser better.' });
 
-  return { bracket, reasons, gcs, combos, bigCombos, extra, mld, tutors, fast, ramp, banned, unknown, avgMV, total, winTurn, odds, commanders, all };
+  const salt = saltOf(all.map(c => c.name));
+  return { bracket, reasons, gcs, combos, bigCombos, extra, mld, tutors, fast, ramp, banned, unknown, avgMV, total, winTurn, odds, commanders, all, salt };
 }
 
 /**
@@ -260,7 +288,7 @@ function exportList(result) {
   return [...result.commanders.map(c => '1 ' + c), ...result.all.filter(c => !cm.has(norm(c.name))).map(c => c.q + ' ' + c.name)].join('\n');
 }
 
-const API = { norm, parse, analyze, simulate, rng, edhrecSlug, exportList, cutsFor, filterRecs };
+const API = { norm, parse, analyze, simulate, rng, edhrecSlug, exportList, cutsFor, filterRecs, saltOf, SALT_LEVELS };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.BracketEngine = API;
 })(this);
