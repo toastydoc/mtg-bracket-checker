@@ -18,20 +18,20 @@ The decklist is sent to Scryfall and, if the proxy is set up, to Commander Spell
 | Two-card combos (Commander Spellbook, plus about 70 built in) | Not allowed below Bracket 4 |
 | Extra-turn cards | More than one → Bracket 4 |
 | Mass land denial | Bracket 5 only |
-| Tutors, fast mana, ramp | Used for the speed estimate and warnings that a deck plays above its bracket |
+| Tutors, fast mana, ramp | Used only for the speed estimate and notes under "Worth mentioning". They never change the bracket. |
 
 It also shows:
 
 - **Tune for a bracket.** Pick a target bracket to see what you'd have to cut to reach it, and EDHREC's popular cards for your commander that still fit its limits alongside your list.
 - **Salt.** Adds up EDHREC's salt score (0 to 4, from its community survey) for every card in the deck, rates the total from Mild to Extra salty, and lists the High Salt Cards (scores of 1 or more). The levels come from EDHREC's average decks for 18 popular commanders: casual and upgraded decks mostly score 20 to 45, cEDH decks 55 to 95.
-- **Card check.** Misspelled names, banned cards, average mana value, and Game Changers Scryfall knows about that aren't in the built-in list yet.
-- **A rough speed estimate.** The turn the deck can threaten a win, shown against each bracket's expected game length (about 9, 8, 7 and 5 turns).
-- **Combo odds.** From 5,000 simulated shuffles, the chance that a known combo is in hand by turns 3, 4, 5, 6 and 8. Each tutor counts as one missing piece. Mana is not modeled.
+- **Warnings.** Misspelled names, banned cards and the card count. Game Changers that Scryfall flags but the built-in list doesn't have yet are listed too, labeled "per Scryfall" (the four cards removed on December 14, 2026 are never counted).
+- **A rough speed estimate.** The checker's guess at the turn the deck can threaten a win, shown against each bracket's expected game length (about 9, 8, 7 and 5 turns). It's a heuristic, so it never changes the bracket.
+- **Combo odds.** From 2,000 simulated shuffles, the chance that both pieces of a known combo are in hand by turns 3, 4, 5, 6 and 8, counting only tutors that can find any card. Mana is not modeled.
+- **Share.** "Copy share link" puts the whole list in the link after `#`, compressed, so nothing is stored on a server. "Copy summary for your table" copies a short text for a group chat.
 - **Refine with AI.** Fill in the blanks (target bracket, main goal, budget, how many swaps, cards to keep) and the checker writes a detailed prompt with your list and its findings. One button copies it and opens Gemini; the other just copies it for any AI chat. The site itself sends nothing to an AI.
-- **Links.** Your commander's EDHREC page and EDHREC combo page, Commander Spellbook's "Find my combos", and Scryfall's Game Changers search.
-- **Copy for ManaBox.** ManaBox has no web link that opens a deck, so this button copies a plain list. In ManaBox, open Decks, create a deck and choose Import to paste it.
+- **Links.** Your commander's EDHREC page and EDHREC combo page, under the suggestions.
 
-Accepted list formats: text exports from Moxfield, Archidekt, EDHREC and ManaBox (`1 Sol Ring`, `1x Sol Ring (CMM) 410 *F*`, `Commander` / `Deck` headers, `[Commander]` tags), and ManaBox CSV.
+Accepted list formats: text exports from Moxfield, Archidekt, EDHREC and ManaBox (`1 Sol Ring`, `1x Sol Ring (CMM) 410 *F*`, `Commander` / `Deck` headers, card-type headings like `Creatures (24)`, `[Commander]` tags, Archidekt Maybeboard and Sideboard categories), and ManaBox or Moxfield CSV.
 
 ## Run it locally
 
@@ -65,6 +65,7 @@ js/config.js        site settings (Spellbook proxy address)
 js/engine.js        parsing, bracket rules, speed estimate, combo simulation, cuts and suggestion filter (no DOM)
 js/services.js      Scryfall, Commander Spellbook and EDHREC calls
 js/prompt.js        Builds the "Refine with AI" prompt
+js/share.js         Share links (list packed into the URL) and the table summary
 js/salt.js          EDHREC salt scores (generated)
 scripts/update-salt.js  Rebuilds js/salt.js from EDHREC
 js/app.js           page wiring
@@ -83,7 +84,7 @@ EDHREC's salt survey changes about once a year. To refresh the saved scores, run
 
 ## Deploying to GitHub Pages
 
-GitHub Pages is free for public repositories. While the repository is private, CI only runs the tests. To publish the site, make the repository public, then in **Settings → Pages** set **Source** to **GitHub Actions**. After that, every push to `main` runs the tests and publishes the site.
+GitHub Pages is free for public repositories. While the repository is private, CI only runs the tests. To publish the site, make the repository public, then in **Settings → Pages** set **Source** to **GitHub Actions**. After that, every push to `main` runs the tests and publishes the site. The deploy step swaps `?v=dev` on the script and style links for the commit id, so browsers load matching files after each update.
 
 ## Limits
 
@@ -93,6 +94,7 @@ GitHub Pages is free for public repositories. While the repository is private, C
 - The AI prompt asks for real, legal cards within the bracket, but AI chats still get cards and rules wrong. Paste the list it returns back into the checker to verify it.
 - Salt scores are a snapshot of EDHREC's survey; cards scoring under 0.2 and basic lands are left out. A list shorter than 100 cards scores lower than the full deck would.
 - The speed estimate is a heuristic based on known fast mana, ramp, tutors and combos. It does not play out games.
+- Share links hold the whole list, so a very long list makes a long link.
 - When Scryfall can't be reached, the banned-card warning uses a built-in list that may lag behind the official one.
 
 ## License
