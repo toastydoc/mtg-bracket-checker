@@ -86,3 +86,6 @@ ul.cl em.salt{align-self:center;flex:none;color:#fff;font-style:normal;font-weig
 @media(max-width:600px){textarea#deck{min-height:38vh;height:38vh}header p{font-size:14px}.speed .mk{font-size:10px;white-space:pre-line;line-height:1.15}.big .num{font-size:56px}}
 ul.guide{margin:0 0 10px;padding-left:20px;display:grid;gap:4px;font-size:15px}
 .row.share{margin-top:4px}
+
+#peek{position:fixed;z-index:50;width:244px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
+span[data-card]{text-decoration:underline dotted;text-underline-offset:3px}

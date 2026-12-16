@@ -4,7 +4,7 @@ Paste a Commander (EDH) decklist and see which [Commander Bracket](https://magic
 
 It's a static site: plain HTML, CSS and JavaScript, with no build step. It uses three free services:
 
-- **[Scryfall](https://scryfall.com/docs/api)** checks every card name and supplies mana values, card images, bans and Scryfall's own Game Changer flag.
+- **[Scryfall](https://scryfall.com/docs/api)** checks every card name and supplies mana values, card images (hover any card name to see it), bans and Scryfall's own Game Changer flag.
 - **[Commander Spellbook](https://commanderspellbook.com)** finds every known combo in the deck, plus combos one card away. This needs a small proxy (see below).
 - **[EDHREC](https://edhrec.com)** suggests popular cards for your commander at the bracket you're aiming for, and supplies the salt scores (saved in the repo, so checking a deck doesn't call EDHREC for them).
 

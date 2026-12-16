@@ -29,7 +29,7 @@ async function scryfallLookup(names, { fetchFn = fetch, wait = sleep } = {}) {
       info.set(E.norm(c.name), {
         name: c.name, cmc: c.cmc ?? face.cmc ?? 0, type: c.type_line || face.type_line || '',
         gc: !!c.game_changer, banned: c.legalities?.commander === 'banned',
-        img: (c.image_uris || face.image_uris || {}).small || '', uri: c.scryfall_uri || '',
+        img: (c.image_uris || face.image_uris || {}).small || '', big: (c.image_uris || face.image_uris || {}).normal || '', uri: c.scryfall_uri || '',
       });
     }
     for (const nf of j.not_found || []) notFound.push(nf.name);

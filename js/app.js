@@ -6,6 +6,9 @@ const $ = id => document.getElementById(id);
 window.addEventListener('error', () => { const st = $('status'); if (st) st.textContent = 'Something went wrong. Reload the page to try again.'; });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
+// A card name the hover preview can show: <span data-card="…">.
+const cardSpan = n => `<span data-card="${esc(n)}">${esc(n)}</span>`;
+const cardList = (a, sep) => a.map(cardSpan).join(sep);
 const STORE = 'mtgbc';
 let proxy = (window.BracketConfig || {}).spellbookProxy || '';
 // A developer override for testing a local proxy; only https or localhost addresses are used.
@@ -111,24 +114,24 @@ function render(L) {
   $('countWarn').innerHTML = w.map(x => `<p class="warn">${esc(x)}</p>`).join('');
 
   const thumb = n => { const ci = cardInfo.get(E.norm(n)); return ci && safeUrl(ci.img) ? `<img src="${esc(ci.img)}" alt="" loading="lazy">` : ''; };
-  const cardLink = n => { const ci = cardInfo.get(E.norm(n)); const u = ci && safeUrl(ci.uri); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n); };
+  const cardLink = n => { const ci = cardInfo.get(E.norm(n)); const u = ci && safeUrl(ci.uri); return u ? `<a href="${esc(u)}" data-card="${esc(n)}" target="_blank" rel="noopener">${esc(n)}</a>` : cardSpan(n); };
   $('gcN').textContent = L.gcs.length + ' of ' + Object.keys(GC).length;
   $('gc').innerHTML = L.gcs.length ? L.gcs.map(g => `<li><span class="nm">${thumb(g.n)}${cardLink(g.n)}</span><em>${g.cat == '?' ? 'Game Changer (per Scryfall)' : g.cat.split('').map(c => GCC[c]).join(', ')}</em></li>`).join('') : '<li class="empty">None</li>';
 
   $('coN').textContent = L.combos.length || '';
   const comboLink = (text, id) => id ? `<a href="https://commanderspellbook.com/combo/${encodeURIComponent(id)}/" target="_blank" rel="noopener">${text}</a>` : text;
-  $('combos').innerHTML = L.combos.length ? L.combos.map(c => `<li><span>${comboLink(esc(c[0]) + ' + ' + esc(c[1]), c[3])}</span><em>${esc(c[2])}</em></li>`).join('') : '<li class="empty">No two-card combos found</li>';
+  $('combos').innerHTML = L.combos.length ? L.combos.map(c => `<li><span>${comboLink(cardList([c[0], c[1]], ' + '), c[3])}</span><em>${esc(c[2])}</em></li>`).join('') : '<li class="empty">No two-card combos found</li>';
   $('comboSrc').textContent = sbNote || (proxy ? 'Checked against a built-in list of well-known combos.' : 'Checked against a built-in list of well-known combos. Set up the Commander Spellbook proxy for a complete check.');
   const big = L.bigCombos.slice(0, 12), almostN = sb ? Math.min(8, sb.almost.length) : 0;
   $('moreCombos').classList.toggle('hide', !big.length && !almostN);
   $('bigWrap').classList.toggle('hide', !big.length);
-  $('bigCombos').innerHTML = big.map(c => `<li><span>${comboLink(esc([...c.cards, ...c.requires].join(' + ')), c.id)}</span><em>${esc(c.produces.slice(0, 2).join(', '))}</em></li>`).join('');
+  $('bigCombos').innerHTML = big.map(c => `<li><span>${comboLink([cardList(c.cards, ' + '), ...c.requires.map(esc)].join(' + '), c.id)}</span><em>${esc(c.produces.slice(0, 2).join(', '))}</em></li>`).join('');
   const inDeck = new Set(L.all.map(c => E.norm(c.name)));
   const almost = sb ? sb.almost.slice(0, 8) : [];
   $('almostWrap').classList.toggle('hide', !almost.length);
   $('almost').innerHTML = almost.map(c => {
     const miss = c.cards.filter(n => !inDeck.has(E.norm(n)));
-    return `<li><span>${comboLink('Add <strong>' + esc(miss.join(', ')) + '</strong> to ' + esc(c.cards.filter(n => inDeck.has(E.norm(n))).join(' + ')), c.id)}</span><em>${esc(c.produces.slice(0, 2).join(', '))}</em></li>`;
+    return `<li><span>${comboLink('Add <strong>' + cardList(miss, ', ') + '</strong> to ' + cardList(c.cards.filter(n => inDeck.has(E.norm(n))), ' + '), c.id)}</span><em>${esc(c.produces.slice(0, 2).join(', '))}</em></li>`;
   }).join('');
 
   const pct = t => ((10 - t) / 7) * 100;
@@ -170,7 +173,7 @@ function renderTune() {
   });
   const cuts = E.cutsFor(L, target);
   $('cuts').innerHTML = target > L.bracket ? `<p class="empty">The deck already fits Bracket ${target}. Nothing needs to go.</p>`
-    : cuts.length ? cuts.map(c => `<div class="cut"><b>${c.n == c.cards.length ? 'Cut' : 'Cut ' + c.n + ' of'}: ${esc(c.cards.join(', '))}</b>${esc(c.why)}</div>`).join('')
+    : cuts.length ? cuts.map(c => `<div class="cut"><b>${c.n == c.cards.length ? 'Cut' : 'Cut ' + c.n + ' of'}: ${cardList(c.cards, ', ')}</b>${esc(c.why)}</div>`).join('')
     : `<p class="empty">Nothing to cut: the deck fits Bracket ${target}.</p>`;
   $('aiTarget').textContent = 'Bracket ' + target + ' · ' + BR[target - 1].name;
   renderPrompt();
@@ -241,7 +244,7 @@ async function loadRecs() {
     const recs = E.filterRecs(last, cards, target, sfOk ? cardInfo : null, sb ? sb.almost : []);
     const isLand = r => /lands?$/i.test(r.group);
     const spells = recs.filter(r => !isLand(r)).slice(0, 24), lands = recs.filter(isLand).slice(0, 8);
-    const li = r => `<li><a href="https://edhrec.com/cards/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">${esc(r.name)}</a><em>${Math.round(r.inclusion * 100)}% of decks${r.note ? ' · ' + esc(r.note) : ''}</em></li>`;
+    const li = r => `<li><a href="https://edhrec.com/cards/${encodeURIComponent(r.slug)}" data-card="${esc(r.name)}" target="_blank" rel="noopener">${esc(r.name)}</a><em>${Math.round(r.inclusion * 100)}% of decks${r.note ? ' · ' + esc(r.note) : ''}</em></li>`;
     $('recSrc').textContent = bracketPage ? `EDHREC, ${S.EDHREC_THEME[target]} decks` : 'EDHREC, all decks';
     $('recs').innerHTML = recs.length
       ? (spells.length ? '<ul class="recs">' + spells.map(li).join('') + '</ul>' : '')
@@ -299,5 +302,34 @@ async function start() {
   if (!$('deck').value) $('deck').value = SAMPLE;
   run();
 }
+// Hover preview: show the card's picture next to the pointer. Mouse only; phones already see thumbnails.
+(() => {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const peek = document.createElement('img');
+  peek.id = 'peek'; peek.alt = ''; peek.setAttribute('aria-hidden', 'true'); peek.hidden = true;
+  document.body.appendChild(peek);
+  let shown = null;
+  const src = n => {
+    const ci = cardInfo.get(E.norm(n));
+    return safeUrl(ci && ci.big) || 'https://api.scryfall.com/cards/named?format=image&version=normal&exact=' + encodeURIComponent(n);
+  };
+  const place = e => {
+    const w = 244, h = 340, pad = 16;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + w > innerWidth) x = e.clientX - w - pad;
+    if (y + h > innerHeight) y = Math.max(4, innerHeight - h - 4);
+    peek.style.left = x + 'px'; peek.style.top = y + 'px';
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest && e.target.closest('[data-card]');
+    if (!el) { if (shown) { peek.hidden = true; shown = null; } return; }
+    if (el.dataset.card !== shown) { shown = el.dataset.card; peek.src = src(shown); }
+    peek.hidden = false; place(e);
+  });
+  document.addEventListener('mousemove', e => { if (shown) place(e); });
+  peek.addEventListener('error', () => { peek.hidden = true; });
+})();
+
 start();
 })();
+
