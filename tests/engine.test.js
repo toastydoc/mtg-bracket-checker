@@ -100,3 +100,12 @@ test('board wipes that spare lands are not mass land denial', () => {
   const r = deck(['1 Ruinous Ultimatum', '1 Armageddon Clock', '1 Embargo', '1 Boom // Bust']);
   assert.deepEqual(r.mld, ['Boom // Bust']);
 });
+
+test('card lists have no repeats and skip known non-matches', () => {
+  for (const k of ['EXTRA', 'MLD', 'TUTORS', 'FAST', 'RAMP', 'BANNED']) {
+    assert.equal(new Set(D[k]).size, D[k].length, `${k} has a repeat`);
+  }
+  assert.ok(!D.TUTORS.includes('Scrapheap Scrounger'));
+  assert.ok(!D.RAMP.includes('Lightning Greaves'));
+  assert.ok(!D.COMBOS.some(c => c.includes('Squee, Dubious Monarch')));
+});
