@@ -9,7 +9,7 @@ const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js
 function norm(n) {
   return String(n).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[’`‘]/g, "'").split(/\s*\/{1,2}\s*/)[0]
-    .toLowerCase().replace(/\s+/g, ' ').trim();
+    .toLowerCase().replace(/æ/g, 'ae').replace(/\s+/g, ' ').trim();
 }
 
 function mapOf(list) { const m = new Map(); list.forEach(n => m.set(norm(n), n)); return m; }
@@ -61,7 +61,7 @@ function parseCSV(t) {
  * Returns { cards: [{q, name}], cmds: [{q, name}] }.
  */
 function parse(text) {
-  const out = [], cmds = []; text = String(text).replace(/\r/g, '');
+  const out = [], cmds = []; text = String(text).replace(/^\uFEFF/, '').replace(/\r/g, '');
   const first = text.split('\n')[0] || '';
   if (/(^|,)"?name"?(,|$)/i.test(first) && first.includes(',')) {
     const rows = parseCSV(text), h = rows[0].map(x => x.trim().toLowerCase());
@@ -83,10 +83,18 @@ function parse(text) {
       sec = /^commander/.test(h) ? 'cmd' : /side|maybe|consider|token|about|name/.test(h) ? 'skip' : 'main';
       continue;
     }
-    if (sec == 'skip') continue;
+    // Card-type group headings from deck views ("Creatures (24)", "Lands") start a main-deck group.
+    const gm = line.match(/^([A-Za-z][A-Za-z &\/-]*?)\s*:?\s*(\(\d+\))?$/);
+    if (gm && (gm[2] || /^(creatures?|instants?|sorcer(y|ies)|artifacts?|enchantments?|lands?|planeswalkers?|battles?|spells|other)$/i.test(gm[1]))) {
+      sec = /side|maybe|consider|token/i.test(gm[1]) ? 'skip' : 'main';
+      continue;
+    }
+    if (sec == 'skip' || /^SB:/i.test(line)) continue;
+    // Archidekt marks cards outside the deck with {noDeck} or a Maybeboard/Sideboard category.
+    if (/\{noDeck\}|\[[^\]]*\b(maybeboard|sideboard|considering)\b/i.test(line)) continue;
     let isCmd = sec == 'cmd';
-    if (/\*cmdr\*|\[commander|\{commander\}|#commander/i.test(line)) isCmd = true;
-    const m = line.match(/^(\d+)\s*x?\s+(.+)$/i); let q = 1, name = line;
+    if (/\*cmdr\*|\[[^\]]*\bcommander\b|\{commander\}|#commander/i.test(line)) isCmd = true;
+    const m = line.match(/^x?(\d+)\s*x?\s+(.+)$/i); let q = 1, name = line;
     if (m) { q = +m[1]; name = m[2]; }
     name = name.replace(/\s+\*[A-Z]+\*.*$/i, '').replace(/\s+\^.*$/, '').replace(/\s+\[.*$/, '').replace(/\s+#.*$/, '')
       .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[\w-]+)?.*$/, '').replace(/\s+<.*>$/, '').trim();
@@ -149,7 +157,7 @@ const comboKey = cards => cards.map(norm).sort().join('|');
 function analyze(text, opts = {}) {
   const p = parse(text);
   const cmdField = String(opts.commander || '').split('+').map(s => s.trim()).filter(Boolean);
-  const commanders = [...new Set([...p.cmds.map(c => c.name), ...cmdField])];
+  const commanders = [...new Map([...p.cmds.map(c => c.name), ...cmdField].map(n => [norm(n), n])).values()];
   const all = [...p.cards, ...commanders.filter(c => !p.cards.some(x => norm(x.name) == norm(c))).map(name => ({ q: 1, name }))];
   const set = new Map();
   all.forEach(c => { const k = norm(c.name); set.set(k, { name: c.name, q: (set.get(k)?.q || 0) + c.q }); });

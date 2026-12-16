@@ -124,3 +124,24 @@ test('salt levels follow the total', () => {
   const L = E.SALT_LEVELS;
   assert.deepEqual(L.map(l => l.name), ['Mild', 'Seasoned', 'Salty', 'Very salty', 'Extra salty']);
 });
+
+test('lists grouped by card type keep only the real commander', () => {
+  const r = E.parse('Commander (1)\n1 Kinnan, Bonder Prodigy\nCreatures (2)\n1 Basalt Monolith\n1 Rings of Brighthearth\nArtifacts (1)\n1 Sol Ring\nLands\n1 Island');
+  assert.deepEqual(r.cmds.map(c => c.name), ['Kinnan, Bonder Prodigy']);
+  assert.deepEqual(r.cards.map(c => c.name), ['Basalt Monolith', 'Rings of Brighthearth', 'Sol Ring', 'Island']);
+});
+
+test('Archidekt maybeboard, sideboard and commander categories', () => {
+  const r = E.parse('1x Demonic Tutor (cmm) 1 [Tutor,Maybeboard{noDeck}{noPrice}]\n1x Swords to Plowshares [Sideboard{noDeck}]\n1x Kraum, Ludevic\'s Opus [Ramp,Commander{top}]\n1x Sol Ring (cmm) 395 [Ramp]');
+  assert.deepEqual(r.cmds.map(c => c.name), ["Kraum, Ludevic's Opus"]);
+  assert.deepEqual(r.cards.map(c => c.name), ['Sol Ring']);
+});
+
+test('odd inputs: BOM CSV, Aether spelling, SB: lines, x1 quantities, commander typed twice', () => {
+  assert.deepEqual(E.parse('\uFEFFName,Quantity\nSol Ring,1').cards, [{ q: 1, name: 'Sol Ring' }]);
+  assert.equal(E.norm('Æther Vial'), E.norm('Aether Vial'));
+  assert.deepEqual(E.parse('1 Sol Ring\nSB: 1 Mana Crypt\nx2 Island').cards, [{ q: 1, name: 'Sol Ring' }, { q: 2, name: 'Island' }]);
+  const r = E.analyze("Commander\n1 Atraxa, Praetors’ Voice\nDeck\n1 Sol Ring", { commander: "Atraxa, Praetors' Voice", runs: 10 });
+  assert.equal(r.commanders.length, 1);
+  assert.equal(r.total, 2);
+});
